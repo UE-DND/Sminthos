@@ -6,6 +6,8 @@
 
 在 macOS 上直接配置 Asus 鼠标
 
+![mockup](.github/assets/mockup.png)
+
 </div>
 
 > [!NOTE]

@@ -1,0 +1,21 @@
+/* HIDChannel */
+"hid.error.operationFailed" = "%@失败（%@，%@）";
+"hid.error.permissionHint" = "。请在系统设置的「隐私与安全性 → 输入监控」中允许当前应用，然后重新打开。";
+"hid.error.invalidInputReportSize" = "HID 输入报告长度无效。";
+"hid.op.receiveReply" = "接收 HID 响应";
+"hid.error.streamStopped" = "HID 配置接口已停止接收报告，请重新扫描。";
+"hid.error.commandTimeout" = "设备未响应命令 %@。请唤醒鼠标后刷新。";
+"hid.error.missingRunLoop" = "无法获得 HID 接口的运行循环。";
+"hid.op.openInterface" = "打开 %@ 的配置接口";
+"hid.error.outputMismatch" = "HID 输出报告与接口不匹配。";
+"hid.error.outputTooLong" = "HID 输出报告过长。";
+"hid.op.sendReport" = "发送 HID 配置报告";
+
+/* MouseHardware */
+"hid.discovery.omniNoRecognizedMouse" = "ROG OMNI 接收器已连接，配对表中没有可识别的鼠标。";
+"hid.discovery.omniMissingInterface" = "已发现 OMNI 接收器，但未找到匹配的 HID 配置接口。";
+"hid.discovery.descriptorMismatch" = "已发现 %@，但 HID 配置接口与该型号的报告描述符不匹配。";
+"hid.error.invalidOmniPairList" = "OMNI 接收器未返回有效的配对表。";
+"hid.error.disconnected" = "鼠标已断开连接。";
+"hid.error.omniPairingChanged" = "接收器的配对设备已改变，请重新扫描。";
+"hid.error.partialApply" = "已应用 %lld/%lld 项，后续更改已停止。%@";

@@ -1,0 +1,37 @@
+<div align="center">
+
+<img src=".github/assets/sminthos-icon.svg" width="108" />
+
+# Sminthos
+
+在 macOS 上直接配置 Asus 鼠标
+
+</div>
+
+> [!NOTE]
+> 1. Sminthos 仅面向 Apple Silicon（`arm64`）架构的 Mac，最低系统要求为 **macOS 15**。
+> 2. Sminthos 的大部分核心功能基于 [G-Helper](https://github.com/seerge/g-helper) 的逆向实现。
+
+## 从源码构建
+
+- 搭载 Apple Silicon 的 Mac，系统版本为 macOS 15 或更高
+- Xcode（支持 Swift 6）
+
+使用 `xcodebuild` 构建 `Sminthos` 应用：
+
+```bash
+xcodebuild -project Sminthos.xcodeproj -scheme Sminthos -configuration Debug \
+  -destination 'platform=macOS,arch=arm64' -derivedDataPath .build/xcode build
+```
+
+在仓库根目录运行 `swift test` 验证鼠标协议和 HID 模块。要运行应用测试，将上方命令末尾的 `build` 换成 `test`。
+
+## 隐私政策
+
+本应用不收集您的任何数据，不会将任何信息传输至其他联网系统。
+
+## 免责声明
+
+“Asus”、“ROG”、“TUF”及“Armoury Crate”均为华硕电脑股份有限公司（AsusTek Computer, Inc.）的商标，归其所有。本人对上述商标或华硕电脑股份有限公司旗下的任何资产均不主张任何权利；在此使用仅出于提供信息的目的。
+
+本软件按“原样”提供，不附带任何明示或暗示的保证，包括但不限于适销性、特定用途的适用性以及不侵权的保证。若不当使用本软件，可能会导致系统不稳定或发生故障。

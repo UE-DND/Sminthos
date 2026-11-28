@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
+     width="1024" height="1024" viewBox="0 0 128 128">
+  <title>Sminthos</title>
+  <defs>
+    <path id="tile" d="M26.5 0H81.5C97.2 0 108 10.8 108 26.5V81.5C108 97.2 97.2 108 81.5 108H26.5C10.8 108 0 97.2 0 81.5V26.5C0 10.8 10.8 0 26.5 0Z"/>
+    <linearGradient id="porcelain" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#F3F7FC"/>
+    </linearGradient>
+    <linearGradient id="palm" x1="30" y1="52" x2="67" y2="84" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#08B9AE"/>
+      <stop offset="1" stop-color="#087FE0"/>
+    </linearGradient>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="145%" color-interpolation-filters="sRGB">
+      <feGaussianBlur stdDeviation="2.25"/>
+    </filter>
+  </defs>
+
+  <!-- The 108-unit drawing sits on the same 824 px Dock tile as Tekmor. -->
+  <g transform="translate(12.5 12.5) scale(.9537037)">
+    <use xlink:href="#tile" transform="translate(0 2.25)" fill="#0B1F33" fill-opacity=".20" filter="url(#shadow)"/>
+    <use xlink:href="#tile" fill="url(#porcelain)" stroke="#CBD7E6" stroke-opacity=".72" stroke-width=".38"/>
+
+    <g transform="translate(54 54) scale(.85) rotate(19) translate(-54 -54)" fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <!-- Button seam and scroll wheel -->
+      <path d="M30.4 47Q41 52 54.1 52.5Q68 53 77.8 48.8" stroke="#087FE0" stroke-width="4.1"/>
+      <path d="M54 21V31.5" stroke="#087FE0" stroke-width="3.4"/>
+      <path d="M54 33.9V42.6" stroke="#0068B7" stroke-width="8.1"/>
+
+      <!-- Three round-ended strokes share the outline of the shell. -->
+      <g stroke-width="10.5">
+        <path d="M30 53V43C30 27.7 40.3 18.8 54 18.8C67.9 18.8 77.8 29.3 77.8 44.5V50.5" stroke="#087FE0"/>
+        <path d="M30 53C30 59.6 27.1 64 27.5 69.4C28.2 81.3 38.9 88.3 52.4 88.3C57.6 88.3 61.8 87.7 65.5 86.1" stroke="url(#palm)"/>
+        <path d="M65.5 86.1C73.6 82.6 78.2 75.6 77.8 66.7" stroke="#E6AD45"/>
+      </g>
+    </g>
+  </g>
+</svg>

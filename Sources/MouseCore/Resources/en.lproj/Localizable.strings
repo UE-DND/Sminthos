@@ -1,0 +1,119 @@
+/* ProtocolState */
+"core.protocol.malformed" = "The mouse returned an incomplete or mismatched report.";
+"core.protocol.rejected" = "The mouse firmware rejected this command (FF AA).";
+"core.protocol.invalid" = "This setting value is not supported by the current model or profile.";
+"core.protocol.unavailable" = "Required mouse readings to edit this setting are missing.";
+"core.protocol.zoneModeUnavailable" = "Could not read “Zone Mode”. Refresh the mouse settings first.";
+"core.protocol.asleep" = "Receiver is connected, but the mouse may be asleep or powered off.";
+"core.protocol.profileChanged" = "The active onboard profile changed on the mouse. Refresh and try again.";
+"core.protocol.independentDPI" = "The mouse uses independent X/Y DPI axes. This model’s write command only accepts a single DPI value and cannot preserve both axes.";
+"core.protocol.stale" = "This setting changed on the mouse. Refresh and try again.";
+"core.protocol.verification" = "The write was acknowledged, but the value read back does not match the request. Refresh to inspect the current value.";
+"core.protocol.noSettings" = "No mouse settings were read. %@";
+"core.protocol.writeUncertain" = "Could not confirm whether the mouse saved this change. Refresh to inspect the current value. %@";
+
+/* ProtocolRead */
+"core.section.power" = "Power";
+"core.section.profile" = "Onboard Profile";
+"core.section.dpi" = "DPI";
+"core.section.dpiColors" = "DPI Colors";
+"core.section.performance" = "Performance";
+"core.section.acceleration" = "Acceleration & Deceleration";
+"core.section.liftOff" = "Lift-Off Distance";
+"core.section.motionSync" = "Motion Sync";
+"core.section.zoneMode" = "Zone Mode";
+"core.section.lightingZone" = "Lighting Zone %lld";
+"core.section.buttonMapping" = "Button Mapping %lld";
+
+/* GMPProfile */
+"core.gmp.independentAxes" = "DPI %lld has different X and Y values. GMP1 only stores one DPI value per stage.";
+"core.gmp.format" = "The file format or length does not match a GMP1 profile for this model.";
+"core.gmp.invalid" = "“%@” in the GMP1 profile is outside the supported range for this model.";
+"core.gmp.missing" = "Could not read “%@”. Refresh the mouse settings first.";
+"core.gmp.field.dpi" = "DPI %lld";
+"core.gmp.field.dpiY" = "DPI %lld Y-axis";
+"core.gmp.field.dpiColor" = "DPI %lld color";
+"core.gmp.field.lightingZone" = "Lighting Zone %lld";
+"core.gmp.field.lightingMode" = "Lighting Mode";
+"core.gmp.field.brightness" = "Brightness";
+"core.gmp.field.lightingSpeed" = "Animation Speed";
+"core.gmp.field.lightingDirection" = "Animation Direction";
+"core.gmp.field.lowBattery" = "Low Battery Warning";
+"core.gmp.field.powerOff" = "Auto Sleep";
+"core.gmp.field.liftOff" = "Lift-Off Distance";
+"core.gmp.field.pollingRate" = "Polling Rate";
+"core.gmp.field.snapping" = "Angle Snapping";
+"core.gmp.field.angle" = "Angle Tuning";
+"core.gmp.field.debounce" = "Button Response";
+"core.gmp.field.acceleration" = "Acceleration";
+"core.gmp.field.deceleration" = "Deceleration";
+"core.gmp.field.dpiCount" = "DPI Stage Count";
+"core.gmp.field.profile" = "Onboard Profile";
+"core.gmp.field.randomColor" = "Random Lighting Color";
+
+/* ModelsBindings */
+"core.binding.group.mouse" = "Mouse";
+"core.binding.group.media" = "Media";
+"core.binding.group.keyboard" = "Keyboard";
+"core.binding.unknown" = "Unknown Action (%@)";
+
+"core.button.left" = "Left Button";
+"core.button.right" = "Right Button";
+"core.button.middle" = "Middle Button";
+"core.button.back" = "Back Side Button";
+"core.button.forward" = "Forward Side Button";
+"core.button.dpi" = "DPI Button";
+"core.button.scrollUp" = "Scroll Up";
+"core.button.scrollDown" = "Scroll Down";
+"core.button.joystickUp" = "Joystick Up";
+"core.button.joystickDown" = "Joystick Down";
+"core.button.joystickForward" = "Joystick Forward";
+"core.button.joystickBackward" = "Joystick Backward";
+"core.button.joystickNegY" = "Joystick −Y";
+"core.button.joystickPosY" = "Joystick +Y";
+"core.button.joystickNegX" = "Joystick −X";
+"core.button.joystickPosX" = "Joystick +X";
+"core.button.side" = "Side Button %@";
+
+"core.action.leftClick" = "Left Click";
+"core.action.rightClick" = "Right Click";
+"core.action.middleClick" = "Middle Click";
+"core.action.doubleClick" = "Double Click";
+"core.action.back" = "Back";
+"core.action.backLeft" = "Back (Left)";
+"core.action.backRight" = "Back (Right)";
+"core.action.forward" = "Forward";
+"core.action.forwardLeft" = "Forward (Left)";
+"core.action.forwardRight" = "Forward (Right)";
+"core.action.dpiCycle" = "Cycle DPI";
+"core.action.sniper" = "Sniper Mode";
+"core.action.rapidFireToggle" = "Rapid Fire (Toggle)";
+"core.action.rapidFireHold" = "Rapid Fire (Hold)";
+"core.action.disabled" = "Disabled";
+
+"core.media.volumeUp" = "Volume Up";
+"core.media.volumeDown" = "Volume Down";
+"core.media.nextTrack" = "Next Track";
+"core.media.previousTrack" = "Previous Track";
+"core.media.mute" = "Mute";
+"core.media.playPause" = "Play / Pause";
+"core.media.stop" = "Stop";
+
+"core.key.space" = "Space";
+"core.key.numpadDigit" = "Numpad %lld";
+"core.key.numpadZero" = "Numpad 0";
+"core.key.numpadDot" = "Numpad .";
+"core.key.leftControl" = "Left Control";
+"core.key.leftShift" = "Left Shift";
+"core.key.leftOption" = "Left Option";
+"core.key.leftCommand" = "Left Command";
+"core.key.rightControl" = "Right Control";
+"core.key.rightShift" = "Right Shift";
+"core.key.rightOption" = "Right Option";
+"core.key.rightCommand" = "Right Command";
+
+/* MouseProbe CLI */
+"probe.noDevices" = "No configurable ASUS USB mice found.";
+"probe.profile" = "Onboard Profile %lld";
+"probe.battery" = "Battery %lld%%";
+"probe.pollingRate" = "Polling Rate %lld Hz";

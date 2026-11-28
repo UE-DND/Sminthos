@@ -1,0 +1,119 @@
+/* ProtocolState */
+"core.protocol.malformed" = "鼠标返回了不完整或不匹配的报告。";
+"core.protocol.rejected" = "鼠标固件拒绝了此命令（FF AA）。";
+"core.protocol.invalid" = "当前型号或配置不支持此设置值。";
+"core.protocol.unavailable" = "缺少编辑此设置所需的鼠标读数。";
+"core.protocol.zoneModeUnavailable" = "未能读取「Zone Mode」。请先刷新鼠标配置。";
+"core.protocol.asleep" = "接收器已连接，鼠标可能正在休眠或已经关机。";
+"core.protocol.profileChanged" = "鼠标上的配置已切换，请刷新后重试。";
+"core.protocol.independentDPI" = "鼠标的 X/Y 轴 DPI 独立设置。此型号的写入命令只有一个 DPI 值，无法保留两个轴。";
+"core.protocol.stale" = "此设置已在鼠标上更改，请刷新后重试。";
+"core.protocol.verification" = "写入已应答，但鼠标读回的设置与请求不一致。请刷新查看当前值。";
+"core.protocol.noSettings" = "未读到鼠标配置。%@";
+"core.protocol.writeUncertain" = "无法确认鼠标是否已保存本次更改，请刷新查看当前值。%@";
+
+/* ProtocolRead */
+"core.section.power" = "电源";
+"core.section.profile" = "板载配置";
+"core.section.dpi" = "DPI";
+"core.section.dpiColors" = "DPI 颜色";
+"core.section.performance" = "性能";
+"core.section.acceleration" = "加减速";
+"core.section.liftOff" = "抬升距离";
+"core.section.motionSync" = "Motion Sync";
+"core.section.zoneMode" = "Zone Mode";
+"core.section.lightingZone" = "灯区 %lld";
+"core.section.buttonMapping" = "按键映射 %lld";
+
+/* GMPProfile */
+"core.gmp.independentAxes" = "DPI %lld 的 X 和 Y 值不同。GMP1 只能保存每档一个 DPI 值。";
+"core.gmp.format" = "文件格式或长度与当前型号的 GMP1 配置不匹配。";
+"core.gmp.invalid" = "GMP1 配置中的「%@」超出了当前型号支持的范围。";
+"core.gmp.missing" = "未能读取「%@」。请先刷新鼠标配置。";
+"core.gmp.field.dpi" = "DPI %lld";
+"core.gmp.field.dpiY" = "DPI %lld 的 Y 轴";
+"core.gmp.field.dpiColor" = "DPI %lld 颜色";
+"core.gmp.field.lightingZone" = "灯区 %lld";
+"core.gmp.field.lightingMode" = "灯光模式";
+"core.gmp.field.brightness" = "亮度";
+"core.gmp.field.lightingSpeed" = "灯效速度";
+"core.gmp.field.lightingDirection" = "灯效方向";
+"core.gmp.field.lowBattery" = "低电量提醒";
+"core.gmp.field.powerOff" = "自动休眠";
+"core.gmp.field.liftOff" = "抬升距离";
+"core.gmp.field.pollingRate" = "回报率";
+"core.gmp.field.snapping" = "直线修正";
+"core.gmp.field.angle" = "角度调整";
+"core.gmp.field.debounce" = "按键响应";
+"core.gmp.field.acceleration" = "加速";
+"core.gmp.field.deceleration" = "减速";
+"core.gmp.field.dpiCount" = "DPI 档数";
+"core.gmp.field.profile" = "板载配置";
+"core.gmp.field.randomColor" = "随机灯光颜色";
+
+/* ModelsBindings */
+"core.binding.group.mouse" = "鼠标";
+"core.binding.group.media" = "多媒体";
+"core.binding.group.keyboard" = "键盘";
+"core.binding.unknown" = "未知动作（%@）";
+
+"core.button.left" = "左键";
+"core.button.right" = "右键";
+"core.button.middle" = "滚轮中键";
+"core.button.back" = "后侧键";
+"core.button.forward" = "前侧键";
+"core.button.dpi" = "DPI 按钮";
+"core.button.scrollUp" = "向上滚动";
+"core.button.scrollDown" = "向下滚动";
+"core.button.joystickUp" = "摇杆向上";
+"core.button.joystickDown" = "摇杆向下";
+"core.button.joystickForward" = "摇杆向前";
+"core.button.joystickBackward" = "摇杆向后";
+"core.button.joystickNegY" = "摇杆 −Y";
+"core.button.joystickPosY" = "摇杆 +Y";
+"core.button.joystickNegX" = "摇杆 −X";
+"core.button.joystickPosX" = "摇杆 +X";
+"core.button.side" = "侧键 %@";
+
+"core.action.leftClick" = "左键单击";
+"core.action.rightClick" = "右键单击";
+"core.action.middleClick" = "中键单击";
+"core.action.doubleClick" = "双击";
+"core.action.back" = "后退";
+"core.action.backLeft" = "后退（左侧）";
+"core.action.backRight" = "后退（右侧）";
+"core.action.forward" = "前进";
+"core.action.forwardLeft" = "前进（左侧）";
+"core.action.forwardRight" = "前进（右侧）";
+"core.action.dpiCycle" = "切换 DPI";
+"core.action.sniper" = "瞄准模式";
+"core.action.rapidFireToggle" = "连点（切换）";
+"core.action.rapidFireHold" = "连点（按住）";
+"core.action.disabled" = "禁用";
+
+"core.media.volumeUp" = "提高音量";
+"core.media.volumeDown" = "降低音量";
+"core.media.nextTrack" = "下一首";
+"core.media.previousTrack" = "上一首";
+"core.media.mute" = "静音";
+"core.media.playPause" = "播放 / 暂停";
+"core.media.stop" = "停止";
+
+"core.key.space" = "空格";
+"core.key.numpadDigit" = "小键盘 %lld";
+"core.key.numpadZero" = "小键盘 0";
+"core.key.numpadDot" = "小键盘 .";
+"core.key.leftControl" = "左 Control";
+"core.key.leftShift" = "左 Shift";
+"core.key.leftOption" = "左 Option";
+"core.key.leftCommand" = "左 Command";
+"core.key.rightControl" = "右 Control";
+"core.key.rightShift" = "右 Shift";
+"core.key.rightOption" = "右 Option";
+"core.key.rightCommand" = "右 Command";
+
+/* MouseProbe CLI */
+"probe.noDevices" = "未发现可配置的华硕 USB 鼠标。";
+"probe.profile" = "板载配置 %lld";
+"probe.battery" = "电量 %lld%%";
+"probe.pollingRate" = "回报率 %lld Hz";

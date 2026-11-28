@@ -1,0 +1,21 @@
+/* HIDChannel */
+"hid.error.operationFailed" = "%@ failed (%@, %@)";
+"hid.error.permissionHint" = ". Allow this app in System Settings → Privacy & Security → Input Monitoring, then reopen it.";
+"hid.error.invalidInputReportSize" = "Invalid HID input report length.";
+"hid.op.receiveReply" = "Receiving HID response";
+"hid.error.streamStopped" = "The HID configuration interface stopped receiving reports. Scan again.";
+"hid.error.commandTimeout" = "The device did not respond to command %@. Wake the mouse and refresh.";
+"hid.error.missingRunLoop" = "Could not obtain a run loop for the HID interface.";
+"hid.op.openInterface" = "Opening configuration interface for %@";
+"hid.error.outputMismatch" = "The HID output report does not match the interface.";
+"hid.error.outputTooLong" = "The HID output report is too long.";
+"hid.op.sendReport" = "Sending HID configuration report";
+
+/* MouseHardware */
+"hid.discovery.omniNoRecognizedMouse" = "ROG OMNI receiver is connected, but no recognized mouse was found in its pairing table.";
+"hid.discovery.omniMissingInterface" = "Found an OMNI receiver, but no matching HID configuration interface was detected.";
+"hid.discovery.descriptorMismatch" = "Found %@, but its HID configuration interface does not match this model’s report descriptor.";
+"hid.error.invalidOmniPairList" = "The OMNI receiver did not return a valid pairing table.";
+"hid.error.disconnected" = "The mouse has disconnected.";
+"hid.error.omniPairingChanged" = "The device paired to the receiver changed. Scan again.";
+"hid.error.partialApply" = "Applied %lld/%lld changes; remaining updates were stopped. %@";

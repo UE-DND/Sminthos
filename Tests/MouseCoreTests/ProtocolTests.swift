@@ -130,6 +130,65 @@ final class ProtocolTests: XCTestCase {
     XCTAssertEqual(try session.apply(bind, to: state).bindings[3], 0x01E9)
   }
 
+  func testGuardedBindingRejectsChangedSideButtonBeforeWriting() throws {
+    let model = try XCTUnwrap(MouseCatalog.direct(productID: 0x1B16))
+    let usb = FixtureMouse(model)
+    let session = MouseSession(model: model, transport: usb)
+    let previous = try session.readState()
+    usb.pages[0x500]?[11] = 0xE9
+    let change = MouseChange.guardedBinding(slot: 3, action: 0x006F, shift: false)
+    XCTAssertThrowsError(try session.apply(change, to: previous)) { error in
+      guard case MouseProtocolError.stale = error else {
+        return XCTFail("Expected .stale, got \(error)")
+      }
+    }
+    XCTAssertTrue(usb.writes.isEmpty)
+
+    let current = try session.readState()
+    usb.onWrite = { packet, fixture in
+      if packet[1] == 0x51 {
+        fixture.pages[0x500]?[11] = packet[7]
+        fixture.pages[0x500]?[12] = packet[8]
+      }
+      return packet
+    }
+    let verified = try session.apply(change, to: current)
+    XCTAssertEqual(verified.bindings[3], 0x006F)
+    XCTAssertEqual(usb.writes.map { $0[2] }, [0x21, 0x03])
+  }
+
+  func testShortcutTriggerRejectsNewOccupantAndAllowsStableSharing() throws {
+    let model = try XCTUnwrap(MouseCatalog.direct(productID: 0x1B16))
+    let usb = FixtureMouse(model)
+    let session = MouseSession(model: model, transport: usb)
+    let before = try session.readState()
+    let change = MouseChange.shortcutTrigger(slot: 3, code: 0x006F, shift: false)
+
+    // Another button acquires F20 after the app allocates it for slot 3.
+    usb.pages[0x500]?[13] = 0x6F
+    usb.pages[0x500]?[14] = 0
+    XCTAssertThrowsError(try session.apply(change, to: before)) { error in
+      XCTAssertEqual(error as? MouseProtocolError, .stale)
+    }
+    XCTAssertTrue(usb.writes.isEmpty)
+
+    // Slot 4 now shares the shortcut. An unrelated edit to slot 5 can proceed independently.
+    let shared = try session.readState()
+    usb.pages[0x500]?[15] = 0xE5
+    usb.onWrite = { packet, fixture in
+      if packet[1] == 0x51 {
+        fixture.pages[0x500]?[11] = packet[7]
+        fixture.pages[0x500]?[12] = packet[8]
+      }
+      return packet
+    }
+    let verified = try session.apply(change, to: shared)
+    XCTAssertEqual(verified.bindings[3], 0x006F)
+    XCTAssertEqual(verified.bindings[4], 0x006F)
+    XCTAssertEqual(verified.bindings[5], 0x01E5)
+    XCTAssertEqual(usb.writes.map { Array($0[1...2]) }, [[0x51, 0x21], [0x50, 0x03]])
+  }
+
   func testFirmwareRejectionNeverFlushesOrRetries() throws {
     let mouse = try XCTUnwrap(MouseCatalog.direct(productID: 0x1B16))
     let usb = FixtureMouse(mouse)

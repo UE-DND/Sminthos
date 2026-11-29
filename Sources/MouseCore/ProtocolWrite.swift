@@ -239,9 +239,11 @@ extension MouseCodec {
     [0x51, shift ? 0x23 : 0x21, 0, 0] + source.littleBytes + destination.littleBytes
   }
 
+  private enum BindingGuard { case destination, shortcutTrigger }
+
   private func bind(
     _ state: MouseState, slot id: Int, action: UInt16, shift: Bool,
-    rapidIntervals: [Int] = [50, 0, 0]
+    rapidIntervals: [Int] = [50, 0, 0], guarding bindingGuard: BindingGuard? = nil
   ) throws -> Mutation {
     guard model.hasButtonBindings, model.supportsBinding(action),
       let slot = model.buttonSlots.first(where: { $0.id == id }),
@@ -259,7 +261,17 @@ extension MouseCodec {
       packets.append([0x51, 0x22, 0, 0] + words.flatMap(\.littleBytes))
     }
     let field = MutationField(shift ? \.shiftBindings[id] : \.bindings[id])
-    var result = Mutation(packets, scope: .set(field)) { after in
+    var dependencies =
+      bindingGuard != nil && slot.readGroup != nil ? [MutationField(\.bindings[id])] : []
+    if bindingGuard == .shortcutTrigger {
+      for other in model.buttonSlots where other.readGroup != nil && other.id != id {
+        guard state.bindings[other.id] != nil else { throw MouseProtocolError.unavailable }
+        dependencies.append(
+          MutationField(\.bindings[other.id], equals: { ($0 == action) == ($1 == action) }))
+      }
+    }
+    var result = Mutation(packets, scope: .fields(dependencies: dependencies, writes: [field])) {
+      after in
       shift || slot.readGroup == nil || after.bindings[id] == action
     }
     if shift {
@@ -419,6 +431,10 @@ extension MouseCodec {
       }
     case .binding(let slot, let action, let shift):
       return try bind(state, slot: slot, action: action, shift: shift)
+    case .guardedBinding(let slot, let action, let shift):
+      return try bind(state, slot: slot, action: action, shift: shift, guarding: .destination)
+    case .shortcutTrigger(let slot, let code, let shift):
+      return try bind(state, slot: slot, action: code, shift: shift, guarding: .shortcutTrigger)
     case .rapidFire(let slot, let action, let left, let right, let middle):
       guard [0x01C0, 0x01C1].contains(action) else { throw MouseProtocolError.invalid }
       return try bind(

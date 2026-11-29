@@ -131,6 +131,10 @@ public enum MouseChange: Sendable, Equatable {
   case zone(enabled: Bool, dpi: Int, pollingRate: Int)
   case lighting(zone: LightingZone, setting: MouseLighting)
   case binding(slot: Int, action: UInt16, shift: Bool)
+  /// Sets a binding only if its readable destination still matches the supplied state.
+  case guardedBinding(slot: Int, action: UInt16, shift: Bool)
+  /// Assigns a host shortcut trigger if the target and the trigger's use by other readable buttons are unchanged.
+  case shortcutTrigger(slot: Int, code: UInt16, shift: Bool)
   case rapidFire(slot: Int, action: UInt16, left: Int, right: Int, middle: Int)
   case resetBindings
 }
@@ -141,13 +145,43 @@ public protocol MouseTransport {
   func exchange(_ report: [UInt8], matching prefixLength: Int) throws -> [UInt8]
 }
 
-enum MouseProtocolError: LocalizedError {
-  case malformed, rejected, invalid, unavailable, zoneModeUnavailable, asleep, profileChanged,
-    stale, independentDPI, verification
+/// A failure reported while reading or applying the mouse protocol.
+public enum MouseProtocolError: LocalizedError, Equatable {
+  /// The firmware returned a malformed or mismatched report.
+  case malformed
+  /// The firmware explicitly rejected the command.
+  case rejected
+  /// The requested change is unsupported for the current model or settings.
+  case invalid
+  /// A reading required to apply the change is unavailable.
+  case unavailable
+  /// The device's current Zone Mode could not be determined.
+  case zoneModeUnavailable
+  /// The receiver is connected, but the mouse appears to be asleep or powered off.
+  case asleep
+  /// The active onboard profile changed during an operation.
+  case profileChanged
+  /// A setting on which the requested change depends has changed.
+  case stale
+  /// The requested operation cannot preserve independent X and Y sensitivity.
+  case independentDPI
+  /// The device acknowledged the write, but its settings failed readback verification.
+  case verification
+  /// The device returned no usable settings, with details from the failed read.
   case noSettings(String)
+  /// A write was attempted and the device's final settings could not be determined.
   case writeUncertain(String)
 
-  var errorDescription: String? {
+  /// Whether a failed write may already have changed the mouse.
+  public var mayHaveChangedSettings: Bool {
+    switch self {
+    case .writeUncertain, .verification: true
+    default: false
+    }
+  }
+
+  /// A localized description of the protocol failure.
+  public var errorDescription: String? {
     switch self {
     case .malformed:
       return SminthosLocalization.core(

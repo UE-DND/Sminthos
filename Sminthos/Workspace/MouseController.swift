@@ -138,6 +138,7 @@ final class MouseController {
   var l10n: AppL10n { AppL10n(language: language) }
   var locale: Locale { language.locale }
 
+  var settingsTab: SettingsTab = .general
   private(set) var cachedBindingProfileCount = 0
 
   // MARK: - Device State
@@ -234,7 +235,9 @@ final class MouseController {
   }
 
   @ObservationIgnored private let preferences: UserDefaults
+  let shortcuts: ShortcutBindings
   private let worker: any MouseDeviceService
+  private let waitForReread: @Sendable (Duration) async throws -> Void
   private let readProfile: @Sendable (URL) async throws -> Data
   @ObservationIgnored private var hasConfigurationEndpoint = false
   @ObservationIgnored private var attached: [AttachedMouse] = []
@@ -251,10 +254,16 @@ final class MouseController {
   init(
     worker: any MouseDeviceService = MouseHardwareClient(),
     preferences: UserDefaults = .standard,
+    shortcutSystem: any ShortcutSystem = MacShortcutSystem(),
+    waitForReread: @escaping @Sendable (Duration) async throws -> Void = {
+      try await Task.sleep(for: $0)
+    },
     readProfile: @escaping @Sendable (URL) async throws -> Data = ProfileFileReader.read
   ) {
     self.worker = worker
     self.preferences = preferences
+    shortcuts = ShortcutBindings(preferences: preferences, system: shortcutSystem)
+    self.waitForReread = waitForReread
     self.readProfile = readProfile
     let initialAppearance =
       preferences.string(forKey: "appearanceMode")
@@ -280,8 +289,10 @@ final class MouseController {
         return
       }
     #endif
+    shortcuts.start()
     isMonitoring = true
     defer {
+      shortcuts.stop()
       isMonitoring = false
       pendingScan = false
       rereadTask?.cancel()
@@ -303,13 +314,18 @@ final class MouseController {
   }
 
   func setActive(_ active: Bool) {
+    if active { shortcuts.refreshPermission() }
     guard active != isActive else { return }
     isActive = active
-    if active { requestBackgroundScan() } else { rereadTask?.cancel() }
+    if active {
+      requestBackgroundScan()
+    } else {
+      scheduleReread()
+    }
   }
 
   private func requestBackgroundScan() {
-    guard isMonitoring, isActive else { return }
+    guard isMonitoring, isActive || shortcuts.hasBindings else { return }
     guard !isBusy, !backgroundScan else {
       pendingScan = true
       return
@@ -319,11 +335,12 @@ final class MouseController {
 
   private func scheduleReread() {
     rereadTask?.cancel()
-    guard isMonitoring, isActive, hasConfigurationEndpoint else { return }
+    guard isMonitoring, hasConfigurationEndpoint, isActive || shortcuts.hasBindings else { return }
     // Onboard settings and a sleeping paired mouse can change without a USB event.
     let delay: Duration = state == nil ? .seconds(6) : .seconds(20)
     rereadTask = Task {
-      do { try await Task.sleep(for: delay) } catch { return }
+      do { try await waitForReread(delay) } catch { return }
+      guard !Task.isCancelled else { return }
       requestBackgroundScan()
     }
   }
@@ -380,6 +397,8 @@ final class MouseController {
       hasConfigurationEndpoint = !found.endpointIDs.isEmpty
       discoveryNotes = found.messages
       attached = found.mice
+      shortcuts.updateConnections(
+        attached.map { ($0.cacheID, $0.registryID) }, endpointIDs: found.endpointIDs)
       let counts = Dictionary(grouping: attached, by: { $0.model.name })
       devices = attached.map { mouse in
         let label =
@@ -408,6 +427,10 @@ final class MouseController {
       }
       selectedID = mouse.id
       model = mouse.model
+      if shortcuts.hasBindings {
+        await observeOtherMice(than: mouse)
+        guard token == generation else { return }
+      }
       await load(mouse, token: token, notifySuccess: manual)
     }
   }
@@ -445,6 +468,7 @@ final class MouseController {
       if notifySuccess { showTransientNotice(.settingsRead) }
     } catch {
       guard token == generation else { return }
+      shortcuts.invalidateObservation(for: mouse.cacheID)
       state = nil
       booster = false
       errorBanner = nil
@@ -521,7 +545,26 @@ final class MouseController {
 
   // MARK: - Device Writes & Profile Files
 
-  func apply(_ change: MouseChange) { write([change], successNotice: nil) }
+  func apply(_ change: MouseChange) {
+    switch change {
+    case .binding(_, let action, _), .guardedBinding(_, let action, _),
+      .shortcutTrigger(_, let action, _):
+      if shortcuts.reserves(action) {
+        alertError = ShortcutIssue.conflict.text(using: l10n)
+        return
+      }
+    default: break
+    }
+    write([change], successNotice: nil)
+  }
+
+  private func startWrite() {
+    generation += 1
+    activity = .writing
+    backgroundScan = false
+    errorBanner = nil
+    statusMessage = .writingProfile
+  }
 
   private func write(_ changes: [MouseChange], successNotice: TransientNotice?) {
     guard canEdit, !isBusy, let mouse = selection, let expected = state else { return }
@@ -529,33 +572,171 @@ final class MouseController {
       showTransientNotice(.profileMatches)
       return
     }
-    generation += 1
-    activity = .writing
-    backgroundScan = false
-    errorBanner = nil
-    statusMessage = .writingProfile
+    startWrite()
     Task {
       do {
         let reading = try await worker.apply(changes, to: mouse, expected: expected)
-        storeBindingCache(reading.state, mouse: mouse)
-        accept(reading, mouse: mouse)
-        errorBanner = nil
-        statusMessage = .writeComplete
+        if let profile = expected.profile ?? (mouse.model.profileCount == 1 ? 0 : nil) {
+          for change in changes {
+            switch change {
+            case .binding(let slot, _, let shift), .guardedBinding(let slot, _, let shift),
+              .shortcutTrigger(let slot, _, let shift):
+              shortcuts.remove(on: mouse.cacheID, profile: profile, slot: slot, shift: shift)
+            case .rapidFire(let slot, _, _, _, _):
+              shortcuts.remove(on: mouse.cacheID, profile: profile, slot: slot, shift: false)
+            case .resetBindings:
+              shortcuts.remove(on: mouse.cacheID, profile: profile, shift: false)
+            default: break
+            }
+          }
+        }
+        completeWrite(reading, mouse: mouse)
         if let successNotice { showTransientNotice(successNotice) }
       } catch {
-        let message = error.localizedDescription
-        // The device can save part of a compound operation before a timeout or disconnect.
-        if let fresh = try? await worker.read(mouse) {
-          accept(fresh, mouse: mouse)
-          errorBanner = message
-        } else {
-          state = nil
-          booster = false
-          errorBanner = nil
-        }
-        statusMessage = .custom(message)
+        await recoverWrite(error, mouse: mouse)
       }
       finish()
+    }
+  }
+
+  private func completeWrite(_ reading: MouseReading, mouse: AttachedMouse) {
+    storeBindingCache(reading.state, mouse: mouse)
+    accept(reading, mouse: mouse)
+    errorBanner = nil
+    statusMessage = .writeComplete
+  }
+
+  private func recoverWrite(_ error: any Error, mouse: AttachedMouse) async {
+    let message = error.localizedDescription
+    // The device can save part of an operation before a timeout or disconnect.
+    if let fresh = try? await worker.read(mouse) {
+      accept(fresh, mouse: mouse)
+      errorBanner = message
+    } else {
+      state = nil
+      booster = false
+      errorBanner = nil
+      shortcuts.invalidateObservation(for: mouse.cacheID)
+    }
+    statusMessage = .custom(message)
+  }
+
+  func shortcutTarget(for slot: MouseButtonSlot, shift: Bool) -> ShortcutTarget? {
+    guard let profile = profileTarget, let state, let model,
+      model.buttonSlots.contains(where: { $0.id == slot.id }),
+      !state.bindings.isEmpty, slot.readGroup == nil || state.bindings[slot.id] != nil,
+      !shift || (model.hasSpeedShift && state.bindings[slot.id] != 0xFD)
+    else { return nil }
+    return ShortcutTarget(
+      profile: profile, slot: slot, shift: shift,
+      expectedCode: (shift ? state.shiftBindings : state.bindings)[slot.id],
+      expectedStandardCode: shift ? state.bindings[slot.id] : nil)
+  }
+
+  func isCurrentShortcutTarget(_ target: ShortcutTarget) -> Bool {
+    shortcutTarget(for: target.slot, shift: target.shift) == target
+  }
+
+  func shortcutRecord(for slot: Int, shift: Bool) -> ShortcutRecord? {
+    guard let mouse = selection, let profile = profileTarget?.profile else { return nil }
+    return shortcuts.record(
+      at: .init(device: mouse.cacheID, profile: profile, slot: slot, shift: shift))
+  }
+
+  func saveShortcut(_ action: ShortcutAction, target: ShortcutTarget) async throws {
+    guard !isDevelopmentPreview, !isBusy, isCurrentShortcutTarget(target),
+      let mouse = selection, let expected = state
+    else { throw ShortcutIssue.stale }
+    shortcuts.refreshPermission()
+    guard shortcuts.hasPermission else { throw ShortcutIssue.permission }
+    let address = ShortcutAddress(
+      device: mouse.cacheID, profile: target.profile.profile, slot: target.slot.id,
+      shift: target.shift)
+    let previous = shortcuts.record(at: address)
+    if let confirmed = previous?.confirmed, previous?.pending == nil, confirmed.action == action,
+      confirmed.code == target.expectedCode, shortcuts.issue(at: address) == nil
+    {
+      return
+    }
+    startWrite()
+    defer { finish() }
+    await observeOtherMice(than: mouse)
+    let binding: ShortcutBinding
+    do {
+      binding = try shortcuts.stage(action, at: address)
+    } catch {
+      statusMessage = .readComplete
+      throw error
+    }
+    let change = MouseChange.shortcutTrigger(
+      slot: target.slot.id, code: binding.code, shift: target.shift)
+    var writeVerified = false
+    do {
+      let reading = try await worker.apply([change], to: mouse, expected: expected)
+      writeVerified = true
+      try shortcuts.confirm(binding, at: address)
+      completeWrite(reading, mouse: mouse)
+    } catch {
+      // A single mutation wraps failures after the first write. Local confirmation happens later.
+      let uncertain =
+        writeVerified || (error as? MouseProtocolError)?.mayHaveChangedSettings == true
+      shortcuts.fail(at: address, previous: previous, uncertain: uncertain)
+      await recoverWrite(error, mouse: mouse)
+      throw error
+    }
+  }
+
+  func replaceShortcut(_ record: ShortcutRecord, with action: UInt16, target: ShortcutTarget)
+    async throws
+  {
+    guard !isDevelopmentPreview, !isBusy, isCurrentShortcutTarget(target),
+      let mouse = selection, let expected = state, shortcuts.isConnected(mouse.cacheID)
+    else { throw ShortcutIssue.stale }
+    let address = ShortcutAddress(
+      device: mouse.cacheID, profile: target.profile.profile, slot: target.slot.id,
+      shift: target.shift)
+    guard shortcuts.record(at: address) == record else { throw ShortcutIssue.stale }
+    guard !shortcuts.reserves(action) else { throw ShortcutIssue.conflict }
+    guard mouse.model.supportsBinding(action), !target.shift || action != 0xFD else {
+      throw MouseProtocolError.invalid
+    }
+
+    startWrite()
+    defer { finish() }
+    do {
+      if !target.shift, target.slot.readGroup != nil, target.expectedCode == action {
+        let reading = try await worker.read(mouse)
+        let profile = reading.state.profile ?? (mouse.model.profileCount == 1 ? 0 : nil)
+        guard profile == target.profile.profile, reading.state.bindings[target.slot.id] == action
+        else { throw ShortcutIssue.stale }
+        accept(reading, mouse: mouse)
+        statusMessage = .readComplete
+      } else {
+        // Cached slots need an acknowledged write because their bindings cannot be read back.
+        let change = MouseChange.guardedBinding(
+          slot: target.slot.id, action: action, shift: target.shift)
+        let reading = try await worker.apply([change], to: mouse, expected: expected)
+        completeWrite(reading, mouse: mouse)
+      }
+      try shortcuts.remove(record)
+    } catch {
+      await recoverWrite(error, mouse: mouse)
+      throw error
+    }
+  }
+
+  private func observeOtherMice(than selected: AttachedMouse) async {
+    let token = generation
+    for mouse in attached where mouse.id != selected.id {
+      let reading = try? await worker.read(mouse)
+      guard token == generation else { return }
+      if let reading {
+        shortcuts.observe(
+          fillingCachedBindings(in: reading.state, mouse: mouse), model: mouse.model,
+          device: mouse.cacheID)
+      } else {
+        shortcuts.invalidateObservation(for: mouse.cacheID)
+      }
     }
   }
 
@@ -636,12 +817,12 @@ final class MouseController {
       preferences.removeObject(forKey: key)
     }
     cachedBindingProfileCount = 0
-    if var current = state, let model {
+    if var current = state, let mouse = selection {
       current.shiftBindings = [:]
-      for slot in model.buttonSlots where slot.readGroup == nil {
+      for slot in mouse.model.buttonSlots where slot.readGroup == nil {
         current.bindings.removeValue(forKey: slot.id)
       }
-      state = current
+      accept(.init(state: current, booster: booster), mouse: mouse)
     }
   }
 
@@ -667,19 +848,36 @@ final class MouseController {
 
   private func accept(_ reading: MouseReading, mouse: AttachedMouse) {
     booster = reading.booster
-    var fresh = reading.state
-    if let profile = fresh.profile,
+    let fresh = fillingCachedBindings(in: reading.state, mouse: mouse)
+    state = fresh
+    shortcuts.observe(fresh, model: mouse.model, device: mouse.cacheID)
+  }
+
+  private func fillingCachedBindings(in reading: MouseState, mouse: AttachedMouse) -> MouseState {
+    var fresh = reading
+    if let profile = fresh.profile ?? (mouse.model.profileCount == 1 ? 0 : nil) {
       let saved = preferences.dictionary(forKey: cacheKey(mouse, profile: profile))
-    {
       for slot in mouse.model.buttonSlots {
-        if slot.readGroup == nil, let value = saved["normal-\(slot.id)"] as? Int {
-          fresh.bindings[slot.id] = UInt16(exactly: value)
+        if slot.readGroup == nil {
+          let address = ShortcutAddress(
+            device: mouse.cacheID, profile: profile, slot: slot.id, shift: false)
+          if let value = saved?["normal-\(slot.id)"] as? Int {
+            fresh.bindings[slot.id] = UInt16(exactly: value)
+          } else if let record = shortcuts.record(at: address) {
+            fresh.bindings[slot.id] = record.confirmed?.code
+          }
         }
-        if mouse.model.hasSpeedShift, let value = saved["shift-\(slot.id)"] as? Int {
-          fresh.shiftBindings[slot.id] = UInt16(exactly: value)
+        if mouse.model.hasSpeedShift {
+          let address = ShortcutAddress(
+            device: mouse.cacheID, profile: profile, slot: slot.id, shift: true)
+          if let value = saved?["shift-\(slot.id)"] as? Int {
+            fresh.shiftBindings[slot.id] = UInt16(exactly: value)
+          } else if let record = shortcuts.record(at: address) {
+            fresh.shiftBindings[slot.id] = record.confirmed?.code
+          }
         }
       }
     }
-    state = fresh
+    return fresh
   }
 }

@@ -3,24 +3,41 @@ import SwiftUI
 
 @MainActor
 private final class AppDelegate: NSObject, NSApplicationDelegate {
-  weak var controller: MouseController?
+  let controller = MouseController()
+  private var monitoring: Task<Void, Never>?
+
+  func applicationDidFinishLaunching(_ notification: Notification) {
+    monitoring = Task { await controller.monitor() }
+  }
+
+  func applicationDidBecomeActive(_ notification: Notification) {
+    controller.setActive(true)
+  }
+
+  func applicationDidResignActive(_ notification: Notification) {
+    controller.setActive(false)
+  }
 
   func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
-    controller?.prepareToQuit { sender.reply(toApplicationShouldTerminate: true) } ?? .terminateNow
+    controller.prepareToQuit { sender.reply(toApplicationShouldTerminate: true) }
+  }
+
+  func applicationWillTerminate(_ notification: Notification) {
+    controller.shortcuts.stop()
+    monitoring?.cancel()
   }
 
   func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
-    true
+    !controller.shortcuts.hasBindings
   }
 }
 
 @main
 struct SminthosApp: App {
   @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
-  @Environment(\.scenePhase) private var phase
-  @State private var controller = MouseController()
 
   var body: some Scene {
+    let controller = delegate.controller
     let l10n = controller.l10n
 
     Window("Sminthos", id: "mouse-settings") {
@@ -28,13 +45,6 @@ struct SminthosApp: App {
         .environment(\.l10n, l10n)
         .environment(\.locale, controller.locale)
         .focusedSceneValue(controller)
-        .onChange(of: phase, initial: true) { _, phase in
-          controller.setActive(phase == .active)
-        }
-        .task {
-          delegate.controller = controller
-          await controller.monitor()
-        }
     }
     .windowToolbarStyle(.unified)
     .windowResizability(.contentMinSize)
@@ -48,6 +58,48 @@ struct SminthosApp: App {
       SettingsView(controller: controller)
         .environment(\.l10n, l10n)
         .environment(\.locale, controller.locale)
+    }
+
+    MenuBarExtra(
+      "Sminthos", systemImage: "computermouse",
+      isInserted: .constant(controller.shortcuts.hasBindings)
+    ) {
+      ShortcutMenuBar(controller: controller)
+        .environment(\.l10n, l10n)
+        .environment(\.locale, controller.locale)
+    }
+  }
+}
+
+private struct ShortcutMenuBar: View {
+  let controller: MouseController
+  @Environment(\.openWindow) private var openWindow
+  @Environment(\.openSettings) private var openSettings
+  @Environment(\.l10n) private var l10n
+
+  var body: some View {
+    if !controller.shortcuts.hasPermission {
+      Button(
+        l10n.tr(
+          .init("shortcuts.menu.permission", defaultValue: "Open Shortcut Authorization Settings…"))
+      ) {
+        controller.settingsTab = .shortcuts
+        NSApp.activate()
+        openSettings()
+      }
+    } else if !controller.shortcuts.hasActiveBindings {
+      Text(l10n.tr(.init("shortcuts.menu.inactive", defaultValue: "Shortcuts inactive")))
+    }
+    Button(l10n.tr(.init("shortcuts.menu.open", defaultValue: "Open Sminthos"))) {
+      openWindow(id: "mouse-settings")
+      NSApp.activate()
+    }
+    SettingsLink {
+      Text(l10n.tr(.init("shortcuts.menu.settings", defaultValue: "Settings…")))
+    }
+    Divider()
+    Button(l10n.tr(.init("shortcuts.menu.quit", defaultValue: "Quit Sminthos"))) {
+      NSApp.terminate(nil)
     }
   }
 }

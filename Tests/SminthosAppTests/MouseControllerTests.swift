@@ -98,11 +98,13 @@ struct MouseControllerTests {
     let devices = TestDevices([first, second])
     let started = AsyncStream<Void>.makeStream()
     let resume = AsyncStream<Void>.makeStream()
-    let controller = MouseController(worker: devices, preferences: defaults) { _ in
-      started.continuation.yield(())
-      for await _ in resume.stream { break }
-      return Data()
-    }
+    let controller = MouseController(
+      worker: devices, preferences: defaults,
+      readProfile: { _ in
+        started.continuation.yield(())
+        for await _ in resume.stream { break }
+        return Data()
+      })
     controller.language = .english
     controller.scan()
     try await waitUntil { controller.canManageProfileFiles }

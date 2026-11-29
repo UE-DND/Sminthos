@@ -46,6 +46,22 @@
         }
       }
     },
+    "action.copyDiagnostics" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copy Diagnostics"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "复制诊断信息"
+          }
+        }
+      }
+    },
     "action.dismissNotice" : {
       "localizations" : {
         "en" : {
@@ -126,6 +142,22 @@
         }
       }
     },
+    "action.readSettings" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Read Mouse Settings"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "读取鼠标设置"
+          }
+        }
+      }
+    },
     "action.resetBindings" : {
       "localizations" : {
         "en" : {
@@ -174,18 +206,18 @@
         }
       }
     },
-    "action.resync" : {
+    "action.retryRead" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Resync"
+            "value" : "Retry Reading"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "重新同步"
+            "value" : "重试读取"
           }
         }
       }
@@ -202,22 +234,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "扫描设备"
-          }
-        }
-      }
-    },
-    "action.syncDevice" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sync Device"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "同步设备"
           }
         }
       }
@@ -815,6 +831,22 @@
         }
       }
     },
+    "connection.readFailedTitle" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could Not Read Mouse Settings"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法读取鼠标设置"
+          }
+        }
+      }
+    },
     "connection.unreadTitle" : {
       "localizations" : {
         "en" : {
@@ -929,6 +961,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "设备或板载配置已切换，操作已取消。"
+          }
+        }
+      }
+    },
+    "help.documentation" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sminthos Documentation"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sminthos 使用说明"
+          }
+        }
+      }
+    },
+    "help.reportIssue" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Report an Issue…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "反馈问题…"
           }
         }
       }
@@ -1493,6 +1557,22 @@
         }
       }
     },
+    "notice.diagnosticsCopied" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diagnostics copied"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已复制诊断信息"
+          }
+        }
+      }
+    },
     "notice.exported" : {
       "localizations" : {
         "en" : {
@@ -1541,18 +1621,18 @@
         }
       }
     },
-    "notice.synced" : {
+    "notice.settingsRead" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Device synced"
+            "value" : "Mouse settings read"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "已同步设备"
+            "value" : "已读取鼠标设置"
           }
         }
       }
@@ -2702,6 +2782,22 @@
         }
       }
     },
+    "status.readingSettings" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reading mouse settings…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在读取鼠标设置…"
+          }
+        }
+      }
+    },
     "status.scanningDevices" : {
       "localizations" : {
         "en" : {
@@ -2730,22 +2826,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在扫描配置接口…"
-          }
-        }
-      }
-    },
-    "status.syncingDevice" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Syncing device…"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "正在同步设备…"
           }
         }
       }
@@ -2842,38 +2922,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "设备读取详情"
-          }
-        }
-      }
-    },
-    "toolbar.scanHelp" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Scan for connected mice"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "扫描已连接的鼠标"
-          }
-        }
-      }
-    },
-    "toolbar.syncHelp" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Re-read current mouse settings"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "重新读取当前鼠标配置"
           }
         }
       }

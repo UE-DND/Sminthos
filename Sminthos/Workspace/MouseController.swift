@@ -58,6 +58,7 @@ final class MouseController {
     case writingProfile
     case noMouseDetected
     case readComplete
+    case readFailed(String)
     case writeComplete
     case previewBanner
     case custom(String)
@@ -70,7 +71,7 @@ final class MouseController {
         l10n.tr(
           .init("status.scanningInterfaces", defaultValue: "Scanning configuration interfaces…"))
       case .syncingDevice:
-        l10n.tr(.init("status.syncingDevice", defaultValue: "Syncing device…"))
+        l10n.tr(.init("status.readingSettings", defaultValue: "Reading mouse settings…"))
       case .writingProfile:
         l10n.tr(.init("status.writingProfile", defaultValue: "Writing onboard profile…"))
       case .noMouseDetected:
@@ -88,22 +89,25 @@ final class MouseController {
           .init(
             "status.previewBanner",
             defaultValue: "Read-Only Preview · ROG Keris II Ace Sample Profile"))
-      case .custom(let message):
+      case .readFailed(let message), .custom(let message):
         message
       }
     }
   }
 
   private enum TransientNotice: Equatable {
-    case synced
+    case settingsRead
+    case diagnosticsCopied
     case profileMatches
     case imported(String)
     case exported(String)
 
     func text(using l10n: AppL10n) -> String {
       switch self {
-      case .synced:
-        l10n.tr(.init("notice.synced", defaultValue: "Device synced"))
+      case .settingsRead:
+        l10n.tr(.init("notice.settingsRead", defaultValue: "Mouse settings read"))
+      case .diagnosticsCopied:
+        l10n.tr(.init("notice.diagnosticsCopied", defaultValue: "Diagnostics copied"))
       case .profileMatches:
         l10n.tr(
           .init("notice.profileMatches", defaultValue: "Mouse settings already match the file"))
@@ -164,7 +168,38 @@ final class MouseController {
 
   var isBusy: Bool { activity != .idle }
   var isWriting: Bool { activity == .writing }
-  var canRefreshDevices: Bool { !isBusy && !isDevelopmentPreview }
+  var canScanDevices: Bool { !isBusy && !isDevelopmentPreview }
+  var canReadDevice: Bool { canScanDevices && selectedID != nil }
+
+  var hasReadFailure: Bool {
+    selectedID != nil && state == nil && deviceError != nil
+  }
+
+  private var deviceError: String? {
+    if let errorBanner { return errorBanner }
+    switch statusMessage {
+    case .readFailed(let message): return message
+    case .custom(let message) where selectedID != nil: return message
+    default: return nil
+    }
+  }
+
+  var diagnosticItems: [String] {
+    let items = [deviceError].compactMap { $0 } + (state?.warnings ?? []) + discoveryNotes
+    var seen: Set<String> = []
+    return items.filter { !$0.isEmpty && seen.insert($0).inserted }
+  }
+
+  var diagnosticReport: String {
+    let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
+    var lines = [version.map { "Sminthos \($0)" } ?? "Sminthos"]
+    if let model {
+      lines.append("\(model.name) · \(connectionSummary)")
+    }
+    let details = diagnosticItems
+    lines.append(contentsOf: details.isEmpty ? [status] : details)
+    return lines.joined(separator: "\n")
+  }
 
   var canEdit: Bool {
     state != nil && selectedID != nil && (model?.profileCount == 1 || state?.profile != nil)
@@ -298,11 +333,15 @@ final class MouseController {
     discover(manual: true)
   }
 
-  func primaryRefreshAction() {
-    if model == nil { scan() } else { refresh() }
-  }
-
   func dismissError() { errorBanner = nil }
+
+  func copyDiagnostics() {
+    let pasteboard = NSPasteboard.general
+    pasteboard.clearContents()
+    if pasteboard.setString(diagnosticReport, forType: .string) {
+      showTransientNotice(.diagnosticsCopied)
+    }
+  }
 
   func requestImport() {
     guard canManageProfileFiles else { return }
@@ -363,6 +402,9 @@ final class MouseController {
       if selectedID != mouse.id {
         state = nil
         booster = false
+        errorBanner = nil
+        clearTransientNotice()
+        statusMessage = .syncingDevice
       }
       selectedID = mouse.id
       model = mouse.model
@@ -382,11 +424,8 @@ final class MouseController {
   }
 
   func refresh() {
-    guard !isBusy else { return }
-    guard let mouse = selection else {
-      scan()
-      return
-    }
+    guard canReadDevice, let mouse = selection else { return }
+    rereadTask?.cancel()
     generation += 1
     let token = generation
     activity = .syncing
@@ -403,13 +442,13 @@ final class MouseController {
       accept(reading, mouse: mouse)
       errorBanner = nil
       statusMessage = .readComplete
-      if notifySuccess { showTransientNotice(.synced) }
+      if notifySuccess { showTransientNotice(.settingsRead) }
     } catch {
       guard token == generation else { return }
       state = nil
       booster = false
       errorBanner = nil
-      statusMessage = .custom(error.localizedDescription)
+      statusMessage = .readFailed(error.localizedDescription)
     }
     finish()
   }

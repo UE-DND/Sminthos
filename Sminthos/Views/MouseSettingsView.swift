@@ -76,7 +76,7 @@ struct MouseSettingsView: View {
     case .scanning:
       return l10n.tr(.init("status.scanningDevices", defaultValue: "Scanning for devices…"))
     case .syncing:
-      return l10n.tr(.init("status.syncingDevice", defaultValue: "Syncing device…"))
+      return l10n.tr(.init("status.readingSettings", defaultValue: "Reading mouse settings…"))
     case .writing:
       return l10n.tr(.init("status.writingProfileShort", defaultValue: "Writing onboard profile…"))
     case .idle: break
@@ -94,8 +94,18 @@ struct MouseSettingsView: View {
     return parts.joined(separator: " · ")
   }
 
-  private var diagnosticItems: [String] {
-    (controller.state?.warnings ?? []) + controller.discoveryNotes
+  private var primaryDeviceActionTitle: String {
+    if controller.selectedID == nil {
+      return l10n.tr(.init("action.scanDevices", defaultValue: "Scan Devices"))
+    }
+    if controller.hasReadFailure {
+      return l10n.tr(.init("action.retryRead", defaultValue: "Retry Reading"))
+    }
+    return l10n.tr(.init("action.readSettings", defaultValue: "Read Mouse Settings"))
+  }
+
+  private func performPrimaryDeviceAction() {
+    if controller.selectedID == nil { controller.scan() } else { controller.refresh() }
   }
 
   var body: some View {
@@ -256,7 +266,7 @@ struct MouseSettingsView: View {
       .menuStyle(.borderlessButton)
       .menuIndicator(.hidden)
       .fixedSize()
-      .disabled(!controller.canRefreshDevices)
+      .disabled(!controller.canScanDevices)
       .help(l10n.tr(.init("sidebar.switchDevice", defaultValue: "Switch mouse device")))
       .accessibilityLabel(
         l10n.tr(.init("sidebar.switchDevice", defaultValue: "Switch mouse device")))
@@ -277,14 +287,14 @@ struct MouseSettingsView: View {
             Text(device.name)
           }
         }
-        .disabled(!controller.canRefreshDevices)
+        .disabled(!controller.canScanDevices)
       }
       Divider()
     }
     Button(
       l10n.tr(.init("action.scanDevices", defaultValue: "Scan Devices")), action: controller.scan
     )
-    .disabled(!controller.canRefreshDevices)
+    .disabled(!controller.canScanDevices)
   }
 
   // MARK: - Detail Pane
@@ -370,9 +380,12 @@ struct MouseSettingsView: View {
         .lineLimit(2)
         .textSelection(.enabled)
       Spacer(minLength: 8)
-      Button(l10n.tr(.init("action.resync", defaultValue: "Resync"))) { controller.refresh() }
-        .controlSize(.small)
-        .disabled(!controller.canRefreshDevices)
+      Button(
+        l10n.tr(.init("action.readSettings", defaultValue: "Read Mouse Settings")),
+        action: controller.refresh
+      )
+      .controlSize(.small)
+      .disabled(!controller.canReadDevice)
       Button {
         controller.dismissError()
       } label: {
@@ -477,27 +490,28 @@ struct MouseSettingsView: View {
         }
       }
 
-      if !diagnosticItems.isEmpty {
-        ToolbarItem(placement: .automatic) {
-          let itemCount = diagnosticItems.count
-          Button {
-            showWarnings.toggle()
-          } label: {
-            Label(
-              l10n.tr(.init("toolbar.readDetails", defaultValue: "Read Details")),
-              systemImage: "exclamationmark.triangle.fill"
-            )
-            .symbolRenderingMode(.multicolor)
-          }
-          .help(
-            l10n.tr(
-              .init(
-                "toolbar.readDetailsHelp",
-                defaultValue: "View device read details (\(itemCount) items)"))
+    }
+
+    let diagnostics = controller.diagnosticItems
+    if !diagnostics.isEmpty {
+      ToolbarItem(placement: .automatic) {
+        Button {
+          showWarnings.toggle()
+        } label: {
+          Label(
+            l10n.tr(.init("toolbar.readDetails", defaultValue: "Read Details")),
+            systemImage: "exclamationmark.triangle.fill"
           )
-          .popover(isPresented: $showWarnings) {
-            warningsPopover
-          }
+          .symbolRenderingMode(.multicolor)
+        }
+        .help(
+          l10n.tr(
+            .init(
+              "toolbar.readDetailsHelp",
+              defaultValue: "View device read details (\(diagnostics.count) items)"))
+        )
+        .popover(isPresented: $showWarnings) {
+          warningsPopover(diagnostics)
         }
       }
     }
@@ -510,53 +524,40 @@ struct MouseSettingsView: View {
           .help(
             controller.activity == .scanning
               ? l10n.tr(.init("status.scanningDevices", defaultValue: "Scanning for devices…"))
-              : l10n.tr(.init("status.syncingDevice", defaultValue: "Syncing device…")))
+              : l10n.tr(.init("status.readingSettings", defaultValue: "Reading mouse settings…")))
       } else {
-        Button {
-          controller.primaryRefreshAction()
-        } label: {
-          Label(
-            controller.model == nil
-              ? l10n.tr(.init("action.scanDevices", defaultValue: "Scan Devices"))
-              : l10n.tr(.init("action.syncDevice", defaultValue: "Sync Device")),
-            systemImage: "arrow.clockwise"
-          )
+        Button(action: performPrimaryDeviceAction) {
+          Label(primaryDeviceActionTitle, systemImage: "arrow.clockwise")
         }
-        .disabled(!controller.canRefreshDevices)
-        .help(
-          controller.model == nil
-            ? l10n.tr(.init("toolbar.scanHelp", defaultValue: "Scan for connected mice"))
-            : l10n.tr(.init("toolbar.syncHelp", defaultValue: "Re-read current mouse settings")))
+        .disabled(!controller.canScanDevices)
+        .help(primaryDeviceActionTitle)
       }
     }
   }
 
-  private var warningsPopover: some View {
-    ScrollView {
-      VStack(alignment: .leading, spacing: 10) {
-        Label(
-          l10n.tr(.init("toolbar.readDetailsTitle", defaultValue: "Device Read Details")),
-          systemImage: "exclamationmark.triangle.fill"
-        )
-        .font(.headline)
-        .foregroundStyle(.primary)
-        if let warnings = controller.state?.warnings, !warnings.isEmpty {
-          ForEach(Array(warnings.enumerated()), id: \.offset) { _, warning in
-            Text(warning).font(.callout)
+  private func warningsPopover(_ diagnostics: [String]) -> some View {
+    VStack(alignment: .leading, spacing: 10) {
+      Label(
+        l10n.tr(.init("toolbar.readDetailsTitle", defaultValue: "Device Read Details")),
+        systemImage: "exclamationmark.triangle.fill"
+      )
+      .font(.headline)
+      ScrollView {
+        VStack(alignment: .leading, spacing: 10) {
+          ForEach(diagnostics, id: \.self) { detail in
+            Text(detail).font(.callout)
           }
         }
-        if !controller.discoveryNotes.isEmpty {
-          if let warnings = controller.state?.warnings, !warnings.isEmpty { Divider() }
-          ForEach(Array(controller.discoveryNotes.enumerated()), id: \.offset) { _, note in
-            Text(note).font(.callout).foregroundStyle(.secondary)
-          }
-        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .textSelection(.enabled)
       }
-      .frame(maxWidth: .infinity, alignment: .leading)
-      .padding()
+      Button(l10n.tr(.init("action.copyDiagnostics", defaultValue: "Copy Diagnostics"))) {
+        controller.copyDiagnostics()
+        showWarnings = false
+      }
     }
-    .frame(width: 360, height: 190)
-    .textSelection(.enabled)
+    .padding()
+    .frame(width: 360, height: 206)
   }
 
   // MARK: - Disconnected State
@@ -571,35 +572,54 @@ struct MouseSettingsView: View {
           .foregroundStyle(.secondary)
       }
     } else {
+      let selected = controller.selectedID != nil
       ContentUnavailableView {
         Label(
-          controller.devices.isEmpty
-            ? l10n.tr(.init("connection.emptyTitle", defaultValue: "No Supported Mouse Connected"))
-            : l10n.tr(.init("connection.unreadTitle", defaultValue: "Mouse Settings Not Read Yet")),
-          systemImage: "computermouse"
+          connectionTitle(hasSelectedDevice: selected),
+          systemImage: controller.hasReadFailure ? "exclamationmark.triangle" : "computermouse"
         )
       } description: {
         VStack(spacing: 6) {
-          if !controller.status.isEmpty {
+          if !selected || controller.hasReadFailure {
             Text(controller.status)
+              .textSelection(.enabled)
           }
-          Text(
-            l10n.tr(
-              .init(
-                "connection.connectHint",
-                defaultValue:
-                  "Connect your mouse via USB cable or 2.4 GHz receiver, wake it up, and scan again."
-              )))
+          if !selected {
+            Text(
+              l10n.tr(
+                .init(
+                  "connection.connectHint",
+                  defaultValue:
+                    "Connect your mouse via USB cable or 2.4 GHz receiver, wake it up, and scan again."
+                )))
+          }
         }
       } actions: {
-        Button(
-          l10n.tr(.init("action.scanDevices", defaultValue: "Scan Devices")),
-          action: controller.scan
-        )
-        .buttonStyle(.borderedProminent)
-        .disabled(!controller.canRefreshDevices)
+        VStack(spacing: 8) {
+          Button(primaryDeviceActionTitle, action: performPrimaryDeviceAction)
+            .buttonStyle(.borderedProminent)
+            .disabled(!controller.canScanDevices)
+          if !controller.diagnosticItems.isEmpty {
+            Button(
+              l10n.tr(.init("action.copyDiagnostics", defaultValue: "Copy Diagnostics")),
+              action: controller.copyDiagnostics
+            )
+            .buttonStyle(.borderless)
+          }
+        }
       }
     }
+  }
+
+  private func connectionTitle(hasSelectedDevice: Bool) -> String {
+    guard hasSelectedDevice else {
+      return l10n.tr(.init("connection.emptyTitle", defaultValue: "No Supported Mouse Connected"))
+    }
+    if controller.hasReadFailure {
+      return l10n.tr(
+        .init("connection.readFailedTitle", defaultValue: "Could Not Read Mouse Settings"))
+    }
+    return l10n.tr(.init("connection.unreadTitle", defaultValue: "Mouse Settings Not Read Yet"))
   }
 
   // MARK: - Profile Import / Export

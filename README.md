@@ -14,6 +14,11 @@
 > 1. Sminthos 仅面向 Apple Silicon（`arm64`）架构的 Mac，最低系统要求为 **macOS 15**。
 > 2. Sminthos 的大部分核心功能基于 [G-Helper](https://github.com/seerge/g-helper) 的逆向实现。
 
+## 日常使用
+
+- 通过 USB 线或 2.4 GHz 接收器连接鼠标。唤醒鼠标后，在「设备」菜单选择「扫描设备」（⇧⌘R）。选中鼠标后，可以用「读取鼠标设置」（⌘R）重新读取当前板载配置。
+- 如果设备读取失败，可选择「重试读取」或「帮助 → 复制诊断信息」。需要反馈问题时，打开「帮助 → 反馈问题」。
+
 ## 从源码构建
 
 - 搭载 Apple Silicon 的 Mac，系统版本为 macOS 15 或更高

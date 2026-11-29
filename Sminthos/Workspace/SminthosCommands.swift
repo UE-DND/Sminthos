@@ -3,6 +3,7 @@ import SwiftUI
 struct SminthosCommands: Commands {
   let l10n: AppL10n
   @FocusedValue(MouseController.self) private var controller
+  @Environment(\.openURL) private var openURL
 
   var body: some Commands {
     CommandGroup(replacing: .importExport) {
@@ -19,17 +20,17 @@ struct SminthosCommands: Commands {
     }
 
     CommandMenu(l10n.tr(.init("menu.device", defaultValue: "Device"))) {
-      Button(l10n.tr(.init("action.syncDevice", defaultValue: "Sync Device"))) {
-        controller?.primaryRefreshAction()
+      Button(l10n.tr(.init("action.readSettings", defaultValue: "Read Mouse Settings"))) {
+        controller?.refresh()
       }
       .keyboardShortcut("r", modifiers: .command)
-      .disabled(controller?.canRefreshDevices != true)
+      .disabled(controller?.canReadDevice != true)
 
       Button(l10n.tr(.init("action.scanDevices", defaultValue: "Scan Devices"))) {
         controller?.scan()
       }
       .keyboardShortcut("r", modifiers: [.command, .shift])
-      .disabled(controller?.canRefreshDevices != true)
+      .disabled(controller?.canScanDevices != true)
 
       Divider()
 
@@ -66,6 +67,21 @@ struct SminthosCommands: Commands {
         }
         .disabled(!controller.canResetBindings)
       }
+    }
+
+    CommandGroup(replacing: .help) {
+      Button(l10n.tr(.init("help.documentation", defaultValue: "Sminthos Documentation"))) {
+        if let url = URL(string: "https://github.com/UE-DND/Sminthos#readme") { openURL(url) }
+      }
+      Button(l10n.tr(.init("help.reportIssue", defaultValue: "Report an Issue…"))) {
+        if let url = URL(string: "https://github.com/UE-DND/Sminthos/issues") { openURL(url) }
+      }
+
+      Divider()
+      Button(l10n.tr(.init("action.copyDiagnostics", defaultValue: "Copy Diagnostics"))) {
+        controller?.copyDiagnostics()
+      }
+      .disabled(controller == nil)
     }
   }
 

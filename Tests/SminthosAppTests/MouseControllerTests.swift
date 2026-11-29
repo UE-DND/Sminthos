@@ -10,8 +10,10 @@ private actor TestDevices: MouseDeviceService {
   var mice: [AttachedMouse]
   var writes = 0
   var discoveries = 0
+  var reads = 0
   private var recovery: AsyncStream<Void>?
   private var writeShouldFail = false
+  private var readShouldFail = false
 
   init(_ mice: [AttachedMouse]) { self.mice = mice }
 
@@ -22,7 +24,9 @@ private actor TestDevices: MouseDeviceService {
     return MouseSearch(mice: mice, endpointIDs: Set(mice.map(\.registryID)))
   }
 
-  func read(_ mouse: AttachedMouse) async -> MouseReading {
+  func read(_ mouse: AttachedMouse) async throws -> MouseReading {
+    reads += 1
+    if readShouldFail { throw CocoaError(.fileReadUnknown) }
     if writeShouldFail, writes > 0, let recovery {
       for await _ in recovery { break }
     }
@@ -36,6 +40,8 @@ private actor TestDevices: MouseDeviceService {
     writeShouldFail = true
     recovery = gate
   }
+
+  func setReadFailure(_ shouldFail: Bool) { readShouldFail = shouldFail }
 
   func apply(_ changes: [MouseChange], to mouse: AttachedMouse, expected: MouseState) throws
     -> MouseReading
@@ -214,15 +220,20 @@ struct MouseControllerTests {
     let l10n = AppL10n(language: SminthosLocalization.language)
     let deviceMenuTitle = l10n.tr(.init("menu.device", defaultValue: "Device"))
     let scanTitle = l10n.tr(.init("action.scanDevices", defaultValue: "Scan Devices"))
-    let syncTitle = l10n.tr(.init("action.syncDevice", defaultValue: "Sync Device"))
+    let readTitle = l10n.tr(.init("action.readSettings", defaultValue: "Read Mouse Settings"))
     let previewSubtitle = l10n.tr(
       .init("connection.preview", defaultValue: "Read-Only Development Preview"))
 
     try await waitUntil { app.mainMenu?.item(withTitle: deviceMenuTitle)?.submenu != nil }
     let menu = try #require(app.mainMenu?.item(withTitle: deviceMenuTitle)?.submenu)
     menu.update()
-    #expect(menu.item(withTitle: scanTitle) != nil)
-    #expect(menu.item(withTitle: syncTitle) != nil)
+    let scan = try #require(menu.item(withTitle: scanTitle))
+    let read = try #require(menu.item(withTitle: readTitle))
+    #expect(scan.keyEquivalent.lowercased() == "r")
+    #expect(scan.keyEquivalentModifierMask.contains([.command, .shift]))
+    #expect(read.keyEquivalent.lowercased() == "r")
+    #expect(read.keyEquivalentModifierMask.contains(.command))
+    #expect(!read.keyEquivalentModifierMask.contains(.shift))
     #expect(menu.item(withTitle: "预览 ROG Keris II Ace") == nil)
     #expect(menu.item(withTitle: "返回设备") == nil)
     #if DEBUG
@@ -230,6 +241,41 @@ struct MouseControllerTests {
         try await waitUntil { app.windows.contains { $0.subtitle.contains(previewSubtitle) } }
       }
     #endif
+  }
+
+  @Test func retryReadsSelectedMouseWithoutScanningAndKeepsFailureDiagnostics() async throws {
+    let previousLanguage = SminthosLocalization.language
+    let previousAppearance = NSApplication.shared.appearance
+    let (defaults, suiteName) = try isolatedDefaults()
+    defer {
+      SminthosLocalization.language = previousLanguage
+      NSApplication.shared.appearance = previousAppearance
+      defaults.removePersistentDomain(forName: suiteName)
+    }
+
+    let connected = try mouse(105)
+    let devices = TestDevices([connected])
+    let controller = MouseController(worker: devices, preferences: defaults)
+    #expect(controller.canScanDevices && !controller.canReadDevice)
+    controller.refresh()
+    #expect(!controller.isBusy)
+    #expect(await devices.discoveries == 0)
+
+    await devices.setReadFailure(true)
+    controller.scan()
+    try await waitUntil { controller.hasReadFailure && !controller.isBusy }
+    #expect(controller.state == nil)
+    #expect(controller.canReadDevice)
+    #expect(controller.diagnosticReport.contains(controller.status))
+    #expect(controller.diagnosticReport.contains(connected.model.name))
+
+    await devices.setReadFailure(false)
+    controller.refresh()
+    try await waitUntil { controller.state != nil && !controller.isBusy }
+    #expect(await devices.discoveries == 1)
+    #expect(await devices.reads == 2)
+    #expect(!controller.hasReadFailure)
+    #expect(controller.diagnosticItems.isEmpty)
   }
 
   @Test func preferencesPersistAppearanceLanguageAndClearBindingCache() async throws {

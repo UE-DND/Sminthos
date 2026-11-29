@@ -462,18 +462,18 @@
         }
       }
     },
-    "bindings.diagram.locateHelp" : {
+    "bindings.diagram.selectHelp" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Locate “%@”"
+            "value" : "Select “%@”"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "定位到「%@」"
+            "value" : "选择「%@」"
           }
         }
       }
@@ -526,130 +526,34 @@
         }
       }
     },
-    "bindings.keyboard.digits" : {
+    "bindings.inspector.action" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Digits 0–9"
+            "value" : "Current Action"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "数字 0–9"
+            "value" : "当前动作"
           }
         }
       }
     },
-    "bindings.keyboard.functions" : {
+    "bindings.inspector.button" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Function Keys F1–F24"
+            "value" : "Button"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "功能键 F1–F24"
-          }
-        }
-      }
-    },
-    "bindings.keyboard.letters" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Letters A–Z"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "字母 A–Z"
-          }
-        }
-      }
-    },
-    "bindings.keyboard.modifiers" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Modifiers"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "修饰键"
-          }
-        }
-      }
-    },
-    "bindings.keyboard.navigation" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Arrows & Navigation"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "方向与导航"
-          }
-        }
-      }
-    },
-    "bindings.keyboard.numpad" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Numpad"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "小键盘"
-          }
-        }
-      }
-    },
-    "bindings.keyboard.other" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Other"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "其他"
-          }
-        }
-      }
-    },
-    "bindings.keyboard.symbols" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Common & Symbols"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "常用与符号"
+            "value" : "按键"
           }
         }
       }
@@ -702,6 +606,86 @@
         }
       }
     },
+    "bindings.pending.recovery" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Awaiting confirmation. Reapply the shortcut or choose a regular action."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "等待确认。请重新应用此快捷键，或改用普通按键动作。"
+          }
+        }
+      }
+    },
+    "bindings.picker.choose" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选定"
+          }
+        }
+      }
+    },
+    "bindings.picker.current" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Current action · %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "当前动作 · %@"
+          }
+        }
+      }
+    },
+    "bindings.picker.empty" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No Matching Actions"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有匹配的动作"
+          }
+        }
+      }
+    },
+    "bindings.picker.search" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Search actions"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "搜索动作"
+          }
+        }
+      }
+    },
     "bindings.section.diagram" : {
       "localizations" : {
         "en" : {
@@ -714,38 +698,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "按键示意"
-          }
-        }
-      }
-    },
-    "bindings.section.mapping" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Button Bindings"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "按键映射"
-          }
-        }
-      }
-    },
-    "bindings.shiftToggleBadge" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Layer Switch"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "层切换键"
           }
         }
       }
@@ -2709,6 +2661,22 @@
         }
       }
     },
+    "shortcuts.background.note" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "With shortcuts configured, Sminthos keeps running in the menu bar when you close its windows. Quitting Sminthos stops the shortcuts."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "设置组合键后，关闭窗口时 Sminthos 会在菜单栏继续运行。退出 Sminthos 后，组合键停止工作。"
+          }
+        }
+      }
+    },
     "shortcuts.conflict" : {
       "localizations" : {
         "en" : {
@@ -2753,6 +2721,70 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "剪切"
+          }
+        }
+      }
+    },
+    "shortcuts.editor.press" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Press a shortcut"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请按下组合键"
+          }
+        }
+      }
+    },
+    "shortcuts.editor.rerecord" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Record Again"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重新录制"
+          }
+        }
+      }
+    },
+    "shortcuts.editor.target" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · %2$@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · %2$@"
+          }
+        }
+      }
+    },
+    "shortcuts.editor.title" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keyboard Shortcut"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "组合键"
           }
         }
       }
@@ -2849,6 +2881,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "登录时启动"
+          }
+        }
+      }
+    },
+    "shortcuts.menu" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keyboard Shortcut"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "组合键"
           }
         }
       }
@@ -2981,6 +3029,38 @@
         }
       }
     },
+    "shortcuts.reapply" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reapply Shortcut"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重新应用组合键"
+          }
+        }
+      }
+    },
+    "shortcuts.record" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Record Shortcut…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "录制组合键…"
+          }
+        }
+      }
+    },
     "shortcuts.redo" : {
       "localizations" : {
         "en" : {
@@ -2993,6 +3073,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "重做"
+          }
+        }
+      }
+    },
+    "shortcuts.save" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保存"
           }
         }
       }
@@ -3093,6 +3189,22 @@
         }
       }
     },
+    "shortcuts.settings.openApp" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Sminthos Settings"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开 Sminthos 设置"
+          }
+        }
+      }
+    },
     "shortcuts.settings.openSystem" : {
       "localizations" : {
         "en" : {
@@ -3169,6 +3281,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "无法保存本地组合键配置。"
+          }
+        }
+      }
+    },
+    "shortcuts.triggerNote" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sminthos uses F13–F20 as triggers. Pressing an assigned key on a keyboard also runs its shortcut."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sminthos 使用 F13–F20 作为触发键。按下实体键盘上已分配的同名键也会触发组合键。"
           }
         }
       }

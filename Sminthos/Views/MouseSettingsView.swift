@@ -56,6 +56,7 @@ struct MouseSettingsView: View {
   @State private var importContext: MouseProfileTarget?
   @State private var pendingImport: PendingImport?
   @State private var resetTarget: MouseProfileTarget?
+  @State private var shortcutEditor: ShortcutEditorRequest?
 
   private var activeSections: [SettingsSection] {
     guard let model = controller.model else { return [] }
@@ -131,6 +132,9 @@ struct MouseSettingsView: View {
     }
     .frame(minWidth: 680, minHeight: 500)
     .toolbar { toolbarContent }
+    .sheet(item: $shortcutEditor) { request in
+      ShortcutEditor(controller: controller, request: request)
+    }
     .onChange(of: controller.model?.id) { _, _ in
       if let current = selectedSection, !activeSections.contains(current) {
         selectedSection = activeSections.first ?? .performance
@@ -335,10 +339,8 @@ struct MouseSettingsView: View {
         BindingPane(
           model: model,
           state: state,
-          editable: controller.canEdit,
-          isBusy: controller.isBusy,
-          apply: controller.apply,
-          requestReset: controller.requestResetBindings
+          controller: controller,
+          editShortcut: editShortcut
         )
       case .lighting:
         LightingPane(
@@ -367,6 +369,49 @@ struct MouseSettingsView: View {
           errorBannerView(error)
           Divider()
         }
+      }
+    }
+  }
+
+  private func editShortcut(_ target: ShortcutTarget, choice: ShortcutMenuChoice) {
+    if controller.isDevelopmentPreview {
+      shortcutEditor = ShortcutEditorRequest(target: target)
+      return
+    }
+    guard controller.isCurrentShortcutTarget(target) else { return }
+    let record = controller.shortcutRecord(for: target.slot.id, shift: target.shift)
+    let current = record?.pending ?? record?.confirmed
+    let allowsRecording = record?.pending == nil
+    controller.shortcuts.refreshPermission()
+    let action: ShortcutAction?
+    switch choice {
+    case .preset(let preset):
+      guard allowsRecording else { return }
+      action = .preset(preset)
+    case .record:
+      guard allowsRecording else { return }
+      shortcutEditor = ShortcutEditorRequest(
+        target: target, action: current?.action, recordsNextKey: true)
+      return
+    case .reapply: action = current?.action
+    }
+    guard let action else { return }
+    guard controller.shortcuts.hasPermission else {
+      shortcutEditor = ShortcutEditorRequest(
+        target: target, action: action, allowsRecording: allowsRecording)
+      return
+    }
+    Task {
+      do {
+        try await controller.saveShortcut(action, target: target)
+      } catch {
+        let issue = error as? ShortcutIssue
+        let notice =
+          issue == .permission ? nil : issue?.text(using: l10n) ?? error.localizedDescription
+        shortcutEditor = ShortcutEditorRequest(
+          target: target, action: action, notice: notice,
+          allowsRecording: controller.shortcutRecord(for: target.slot.id, shift: target.shift)?
+            .pending == nil)
       }
     }
   }

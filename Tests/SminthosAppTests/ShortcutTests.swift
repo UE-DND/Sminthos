@@ -150,6 +150,16 @@ struct ShortcutTests {
     }
   }
 
+  private func keyEvent(
+    _ code: Int, flags: NSEvent.ModifierFlags = [], character: String, repeats: Bool = false
+  ) throws -> NSEvent {
+    try #require(
+      NSEvent.keyEvent(
+        with: .keyDown, location: .zero, modifierFlags: flags, timestamp: 0, windowNumber: 0,
+        context: nil, characters: character, charactersIgnoringModifiers: character,
+        isARepeat: repeats, keyCode: UInt16(code)))
+  }
+
   private func storeCopy(for device: String, slot: Int, in defaults: UserDefaults) throws -> UInt16
   {
     let trigger = ShortcutTrigger.codes.upperBound
@@ -158,6 +168,22 @@ struct ShortcutTests {
       address: address, confirmed: .init(code: trigger, action: .preset(.copy)))
     defaults.set(try PropertyListEncoder().encode([record]), forKey: "shortcutBindings.v1")
     return trigger
+  }
+
+  @Test func recorderCapturesOneChordAndCancelsWithEscape() throws {
+    let event = try keyEvent(kVK_ANSI_Z, flags: [.shift, .command], character: "Z")
+    guard case .recorded(let chord) = ShortcutRecording.capture(event) else {
+      Issue.record("Expected a recorded shortcut")
+      return
+    }
+    #expect(chord.label == "⇧⌘Z")
+    #expect(chord.keyCode == kVK_ANSI_Z)
+    let escape = try keyEvent(kVK_Escape, character: "\u{1b}")
+    let unmodified = try keyEvent(kVK_ANSI_Z, character: "z")
+    let repeats = try keyEvent(kVK_ANSI_Z, flags: [.command], character: "z", repeats: true)
+    #expect(ShortcutRecording.capture(escape) == .cancelled)
+    #expect(ShortcutRecording.capture(unmodified) == .invalid)
+    #expect(ShortcutRecording.capture(repeats) == .ignored)
   }
 
   @Test func permissionConflictAndStaleTargetStopBeforeWrite() async throws {

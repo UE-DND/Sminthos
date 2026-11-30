@@ -1,12 +1,18 @@
 import AppKit
+import Sparkle
 import SwiftUI
 
 @MainActor
 private final class AppDelegate: NSObject, NSApplicationDelegate {
   let controller = MouseController()
+  let appUpdater = AppUpdater()
+  private var sparkleUpdater: SPUUpdater?
   private var monitoring: Task<Void, Never>?
 
   func applicationDidFinishLaunching(_ notification: Notification) {
+    #if !DEBUG
+      sparkleUpdater = appUpdater.start()
+    #endif
     monitoring = Task { await controller.monitor() }
   }
 
@@ -55,7 +61,7 @@ struct SminthosApp: App {
     }
 
     Settings {
-      SettingsView(controller: controller)
+      SettingsView(controller: controller, updater: delegate.appUpdater)
         .environment(\.l10n, l10n)
         .environment(\.locale, controller.locale)
     }

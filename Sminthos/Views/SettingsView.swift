@@ -10,6 +10,7 @@ enum SettingsTab: Hashable {
 /// Native macOS Settings window (⌘,) for preferences, shortcuts, and application information.
 struct SettingsView: View {
   @Bindable var controller: MouseController
+  let updater: AppUpdater
   @Environment(\.l10n) private var l10n
 
   var body: some View {
@@ -34,7 +35,7 @@ struct SettingsView: View {
       }
       .tag(SettingsTab.shortcuts)
 
-      AboutSettingsTab()
+      AboutSettingsTab(updater: updater)
         .tabItem {
           Label(
             l10n.tr(.init("settings.tab.about", defaultValue: "About")),
@@ -284,6 +285,7 @@ private struct ShortcutSettingsSection: View {
 // MARK: - About
 
 private struct AboutSettingsTab: View {
+  let updater: AppUpdater
   @Environment(\.l10n) private var l10n
 
   private var version: String {
@@ -326,8 +328,9 @@ private struct AboutSettingsTab: View {
         }
         .padding(.vertical, 4)
       }
+      AppUpdateSettingsSection(updater: updater)
     }
     .formStyle(.grouped)
-    .frame(height: 220)
+    .frame(height: 360)
   }
 }

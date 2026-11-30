@@ -45,7 +45,7 @@ jobs:
             exit 1
           fi
           version="${RELEASE_TAG#v}"
-          printf 'tag=%s\nversion=%s\npackage=Sminthos-%s-arm64.zip\n' \
+          printf 'tag=%s\nversion=%s\npackage=Sminthos-%s-arm64.dmg\n' \
             "$RELEASE_TAG" "$version" "$version" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v4
         with:
@@ -107,11 +107,13 @@ jobs:
           grep -Fx 'Signature=adhoc' <<< "$signature"
 
           release_dir="$RUNNER_TEMP/release"
-          mkdir -p "$release_dir"
-          ditto -c -k --sequesterRsrc --keepParent "$app" "$release_dir/$RELEASE_PACKAGE"
-          cd "$release_dir"
-          shasum -a 256 "$RELEASE_PACKAGE" > SHA256SUMS.txt
-      - name: Sign the update archive and feed
+          disk_dir="$(mktemp -d "$RUNNER_TEMP/sminthos-dmg.XXXXXX")"
+          mkdir "$release_dir"
+          ditto "$app" "$disk_dir/Sminthos.app"
+          ln -s /Applications "$disk_dir/Applications"
+          hdiutil create -volname Sminthos -srcfolder "$disk_dir" -format UDZO "$release_dir/$RELEASE_PACKAGE"
+          hdiutil verify "$release_dir/$RELEASE_PACKAGE"
+      - name: Sign and verify the DMG and update feed
         env:
           GH_REPO: ${{ github.repository }}
           SPARKLE_ED25519_PRIVATE_KEY: ${{ secrets.SPARKLE_ED25519_PRIVATE_KEY }}
@@ -122,19 +124,27 @@ jobs:
           fi
           sparkle_tools="$RUNNER_TEMP/sminthos-release-build/SourcePackages/artifacts/sparkle/Sparkle/bin"
           release_dir="$RUNNER_TEMP/release"
-          feed="$release_dir/appcast.xml"
+          cd "$release_dir"
           download_prefix="https://github.com/$GH_REPO/releases/download/$RELEASE_TAG/"
-          printf '%s\n' "$SPARKLE_ED25519_PRIVATE_KEY" | "$sparkle_tools/generate_appcast" \
+          with_update_key() {
+            printf '%s\n' "$SPARKLE_ED25519_PRIVATE_KEY" | "$@"
+          }
+          with_update_key "$sparkle_tools/generate_appcast" \
             --ed-key-file - --maximum-deltas 0 --download-url-prefix "$download_prefix" \
-            -o "$feed" "$release_dir"
+            -o appcast.xml "$release_dir"
           enclosure='/rss/channel/item/enclosure'
-          test "$(xmllint --xpath "string($enclosure/@url)" "$feed")" = "$download_prefix$RELEASE_PACKAGE"
-          test "$(xmllint --xpath "string($enclosure/@length)" "$feed")" = "$(stat -f '%z' "$release_dir/$RELEASE_PACKAGE")"
-          if ! xmllint --xpath "string($enclosure/@*[local-name()='edSignature'])" "$feed" | grep -Eq '^[A-Za-z0-9+/]{86}==$'; then
-            echo 'The archive is missing an EdDSA signature. Check that the secret matches SUPublicEDKey.' >&2
+          test "$(xmllint --xpath "count($enclosure)" appcast.xml)" = 1
+          test "$(xmllint --xpath "string(/rss/channel/item/*[local-name()='version'])" appcast.xml)" = "$RELEASE_VERSION"
+          test "$(xmllint --xpath "string($enclosure/@url)" appcast.xml)" = "$download_prefix$RELEASE_PACKAGE"
+          test "$(xmllint --xpath "string($enclosure/@length)" appcast.xml)" = "$(stat -f '%z' "$RELEASE_PACKAGE")"
+          signature="$(xmllint --xpath "string($enclosure/@*[local-name()='edSignature'])" appcast.xml)"
+          if [[ -z "$signature" ]]; then
+            echo 'The DMG is missing an EdDSA signature. Check that the secret matches SUPublicEDKey.' >&2
             exit 1
           fi
-          grep -Eq '^edSignature: [A-Za-z0-9+/]{86}==$' "$feed"
+          with_update_key "$sparkle_tools/sign_update" --ed-key-file - --verify "$RELEASE_PACKAGE" "$signature"
+          with_update_key "$sparkle_tools/sign_update" --ed-key-file - --verify appcast.xml
+          shasum -a 256 "$RELEASE_PACKAGE" appcast.xml > SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
           name: macos-release

@@ -16,6 +16,7 @@
 
 ## 日常使用
 
+- 首次安装时打开 DMG，将 Sminthos 拖到「应用程序」文件夹后启动。[下载最新版本](https://github.com/UE-DND/Sminthos/releases/latest)
 - 通过 USB 线或 2.4 GHz 接收器连接鼠标。唤醒鼠标后，在「设备」菜单选择「扫描设备」（⇧⌘R）。选中鼠标后，可以用「读取鼠标设置」（⌘R）重新读取当前板载配置。
 - 在「按键」页点击示意图标注可定位到对应的映射。使用组合键前，请在 Sminthos 的「设置 → 组合键」中授权发送按键。设置组合键后，关闭窗口时 Sminthos 会在菜单栏继续运行。退出应用后，组合键停止工作。
 - 如果设备读取失败，可选择「重试读取」或「帮助 → 复制诊断信息」。需要反馈问题时，打开「帮助 → 反馈问题」。
@@ -37,7 +38,7 @@ xcodebuild -project Sminthos.xcodeproj -scheme Sminthos -configuration Debug \
 
 ## 发版
 
-在 `master` 上准备版本号后发布对应的 `vX.Y.Z` tag。发版工作流需要 `SPARKLE_ED25519_PRIVATE_KEY` Actions Secret，并发布 ZIP、校验和及签名的 `appcast.xml`。维护者应使用 Sparkle 的 `generate_keys --account org.ghelpermouselab.app -x <文件路径>` 将私钥导出到受保护的位置并离线备份。丢失该密钥后，现有安装需要手动更新才能信任新的密钥。
+在 `master` 上准备版本号后发布对应的 `vX.Y.Z` tag。发版工作流使用 `SPARKLE_ED25519_PRIVATE_KEY` Actions Secret 签名并验证 `Sminthos-X.Y.Z-arm64.dmg` 和 `appcast.xml`，将两者与 `SHA256SUMS.txt` 一起发布。首次安装与应用内更新使用同一个 DMG。维护者应使用 Sparkle 的 `generate_keys --account org.ghelpermouselab.app -x <文件路径>` 将私钥导出到受保护的位置并离线备份。丢失该密钥后，现有安装需要手动更新才能信任新的密钥。
 
 ## 隐私政策
 

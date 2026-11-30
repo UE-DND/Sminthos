@@ -2394,13 +2394,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Read and configure onboard ASUS mouse settings on macOS"
+            "value" : "Configure your ASUS mouse directly on macOS"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在 macOS 上直接读取和设置华硕鼠标的板载配置"
+            "value" : "在 macOS 上直接配置 Asus 鼠标"
           }
         }
       }

@@ -307,7 +307,7 @@ private struct AboutSettingsTab: View {
                 l10n.tr(
                   .init(
                     "settings.about.subtitle",
-                    defaultValue: "Read and configure onboard ASUS mouse settings on macOS"))
+                    defaultValue: "Configure your ASUS mouse directly on macOS"))
               )
               .font(.callout)
               .foregroundStyle(.secondary)

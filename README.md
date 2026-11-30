@@ -35,6 +35,10 @@ xcodebuild -project Sminthos.xcodeproj -scheme Sminthos -configuration Debug \
 
 在仓库根目录运行 `swift test` 验证鼠标协议和 HID 模块。要运行应用测试，将上方命令末尾的 `build` 换成 `test`。
 
+## 发版
+
+在 `master` 上准备版本号后发布对应的 `vX.Y.Z` tag。发版工作流需要 `SPARKLE_ED25519_PRIVATE_KEY` Actions Secret，并发布 ZIP、校验和及签名的 `appcast.xml`。维护者应使用 Sparkle 的 `generate_keys --account org.ghelpermouselab.app -x <文件路径>` 将私钥导出到受保护的位置并离线备份。丢失该密钥后，现有安装需要手动更新才能信任新的密钥。
+
 ## 隐私政策
 
 检查或下载更新时，应用会向 GitHub 请求发布信息或更新包。应用不会发送系统资料、鼠标设置或使用数据。可在「设置 → 关于」关闭自动检查。

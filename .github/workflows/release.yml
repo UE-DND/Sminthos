@@ -79,6 +79,7 @@ jobs:
     runs-on: xcode-27
     env:
       DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+      RELEASE_TAG: ${{ needs.version.outputs.tag }}
       RELEASE_VERSION: ${{ needs.version.outputs.version }}
       RELEASE_PACKAGE: ${{ needs.version.outputs.package }}
     steps:
@@ -93,11 +94,13 @@ jobs:
           xcodebuild -project Sminthos.xcodeproj -scheme Sminthos -configuration Release \
             -destination 'platform=macOS,arch=arm64' -derivedDataPath "$build_dir" ARCHS=arm64 build
           app="$build_dir/Build/Products/Release/Sminthos.app"
-          bundle_version="$(plutil -extract CFBundleShortVersionString raw -o - "$app/Contents/Info.plist")"
-          if [[ "$bundle_version" != "$RELEASE_VERSION" ]]; then
-            echo "The tag version $RELEASE_VERSION differs from the app version $bundle_version." >&2
-            exit 1
-          fi
+          for key in CFBundleShortVersionString CFBundleVersion; do
+            bundle_version="$(plutil -extract "$key" raw -o - "$app/Contents/Info.plist")"
+            if [[ "$bundle_version" != "$RELEASE_VERSION" ]]; then
+              echo "The tag version $RELEASE_VERSION differs from $key ($bundle_version)." >&2
+              exit 1
+            fi
+          done
           test "$(lipo -archs "$app/Contents/MacOS/Sminthos")" = arm64
           codesign --verify --deep --strict "$app"
           signature="$(codesign -dvv "$app" 2>&1)"
@@ -108,12 +111,37 @@ jobs:
           ditto -c -k --sequesterRsrc --keepParent "$app" "$release_dir/$RELEASE_PACKAGE"
           cd "$release_dir"
           shasum -a 256 "$RELEASE_PACKAGE" > SHA256SUMS.txt
+      - name: Sign the update archive and feed
+        env:
+          GH_REPO: ${{ github.repository }}
+          SPARKLE_ED25519_PRIVATE_KEY: ${{ secrets.SPARKLE_ED25519_PRIVATE_KEY }}
+        run: |
+          if [[ -z "$SPARKLE_ED25519_PRIVATE_KEY" ]]; then
+            echo 'Configure the SPARKLE_ED25519_PRIVATE_KEY Actions secret before publishing.' >&2
+            exit 1
+          fi
+          sparkle_tools="$RUNNER_TEMP/sminthos-release-build/SourcePackages/artifacts/sparkle/Sparkle/bin"
+          release_dir="$RUNNER_TEMP/release"
+          feed="$release_dir/appcast.xml"
+          download_prefix="https://github.com/$GH_REPO/releases/download/$RELEASE_TAG/"
+          printf '%s\n' "$SPARKLE_ED25519_PRIVATE_KEY" | "$sparkle_tools/generate_appcast" \
+            --ed-key-file - --maximum-deltas 0 --download-url-prefix "$download_prefix" \
+            -o "$feed" "$release_dir"
+          enclosure='/rss/channel/item/enclosure'
+          test "$(xmllint --xpath "string($enclosure/@url)" "$feed")" = "$download_prefix$RELEASE_PACKAGE"
+          test "$(xmllint --xpath "string($enclosure/@length)" "$feed")" = "$(stat -f '%z' "$release_dir/$RELEASE_PACKAGE")"
+          if ! xmllint --xpath "string($enclosure/@*[local-name()='edSignature'])" "$feed" | grep -Eq '^[A-Za-z0-9+/]{86}==$'; then
+            echo 'The archive is missing an EdDSA signature. Check that the secret matches SUPublicEDKey.' >&2
+            exit 1
+          fi
+          grep -Eq '^edSignature: [A-Za-z0-9+/]{86}==$' "$feed"
       - uses: actions/upload-artifact@v4
         with:
           name: macos-release
           path: |
             ${{ runner.temp }}/release/${{ env.RELEASE_PACKAGE }}
             ${{ runner.temp }}/release/SHA256SUMS.txt
+            ${{ runner.temp }}/release/appcast.xml
           if-no-files-found: error
           overwrite: true
 
@@ -121,6 +149,9 @@ jobs:
     name: Publish GitHub Release
     needs: [version, quality, package]
     runs-on: ubuntu-latest
+    concurrency:
+      group: publish-macos-release
+      queue: max
     permissions:
       contents: write
     steps:
@@ -143,6 +174,7 @@ jobs:
           fi
 
           test -s "$RELEASE_PACKAGE"
+          test -s appcast.xml
           sha256sum --check --strict SHA256SUMS.txt
 
           find_release() {
@@ -154,7 +186,7 @@ jobs:
           has_release_assets() {
             jq -e --arg package "$RELEASE_PACKAGE" '
               [.assets[] | select(.state == "uploaded" and .size > 0) | .name]
-              | (index($package) != null and index("SHA256SUMS.txt") != null)
+              | (index($package) != null and index("SHA256SUMS.txt") != null and index("appcast.xml") != null)
             ' <<< "$1" > /dev/null
           }
 
@@ -176,11 +208,21 @@ jobs:
             exit 0
           fi
 
-          gh release upload "$RELEASE_TAG" --clobber -- "$RELEASE_PACKAGE" SHA256SUMS.txt
+          gh release upload "$RELEASE_TAG" --clobber -- "$RELEASE_PACKAGE" SHA256SUMS.txt appcast.xml
           release="$(gh api "repos/$GH_REPO/releases/$release_id")"
           if ! has_release_assets "$release"; then
             echo 'The draft release is missing required assets.' >&2
             exit 1
           fi
+          highest_published_tag="$(
+            gh api --paginate "repos/$GH_REPO/releases?per_page=100" \
+              --jq '.[] | select(.draft == false and .prerelease == false)
+                | .tag_name | select(test("^v[0-9]+\\.[0-9]+\\.[0-9]+$"))' |
+              LC_ALL=C sort -V | tail -n 1
+          )"
+          make_latest=false
+          if [[ "$(printf '%s\n' "$highest_published_tag" "$RELEASE_TAG" | LC_ALL=C sort -V | tail -n 1)" == "$RELEASE_TAG" ]]; then
+            make_latest=true
+          fi
           gh api --method PATCH "repos/$GH_REPO/releases/$release_id" \
-            -F draft=false -F prerelease=false --jq .html_url
+            -F draft=false -F prerelease=false -f make_latest="$make_latest" --jq .html_url

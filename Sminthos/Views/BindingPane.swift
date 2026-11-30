@@ -24,7 +24,7 @@ struct BindingPane: View {
       HStack(spacing: 0) {
         VStack(alignment: .trailing, spacing: 8) {
           GroupBox(l10n.tr(.init("bindings.section.diagram", defaultValue: "Button Layout"))) {
-            ButtonDiagram(bindings: bindings) { selectedSlotID = $0 }
+            ButtonDiagram(bindings: bindings, selectedSlotID: selected?.id) { selectedSlotID = $0 }
               .frame(height: max(280, min(420, geometry.size.height - 104)))
           }
 
@@ -366,6 +366,7 @@ private struct ButtonDiagram: View {
   }
 
   let bindings: [ButtonBindingDetails]
+  let selectedSlotID: Int?
   let select: (Int) -> Void
 
   @Environment(\.l10n) private var l10n
@@ -415,6 +416,7 @@ private struct ButtonDiagram: View {
                 defaultValue: "Top-view mouse button layout diagram")))
 
         ForEach(Array(markers.enumerated()), id: \.element.id) { index, marker in
+          let isSelected = marker.id == selectedSlotID
           let onLeft = bothSides && marker.onLeft
           let cardX = onLeft ? cardWidth / 2 : width - cardWidth / 2
           let cardY =
@@ -432,15 +434,18 @@ private struct ButtonDiagram: View {
             path.addLine(to: bend)
             path.addLine(to: edge)
           }
-          .stroke(Color.secondary.opacity(0.5), style: StrokeStyle(lineWidth: 1, lineJoin: .round))
+          .stroke(
+            isSelected ? Color.accentColor : Color.secondary.opacity(0.5),
+            style: StrokeStyle(lineWidth: isSelected ? 1.5 : 1, lineJoin: .round)
+          )
           .allowsHitTesting(false)
 
           Button {
             select(marker.id)
           } label: {
             Circle()
-              .fill(.secondary)
-              .frame(width: 7, height: 7)
+              .fill(isSelected ? Color.accentColor : .secondary)
+              .frame(width: isSelected ? 9 : 7, height: isSelected ? 9 : 7)
               .frame(width: 20, height: 20)
               .contentShape(Rectangle())
           }
@@ -449,39 +454,43 @@ private struct ButtonDiagram: View {
           .accessibilityHidden(true)
           .position(dot)
 
-          callout(marker.binding, width: cardWidth)
+          callout(marker.binding, width: cardWidth, isSelected: isSelected)
             .position(x: cardX, y: cardY)
         }
       }
     }
   }
 
-  private func callout(_ binding: ButtonBindingDetails, width: CGFloat) -> some View {
+  private func callout(
+    _ binding: ButtonBindingDetails, width: CGFloat, isSelected: Bool
+  ) -> some View {
     let name = binding.slot.name
+    let shape = RoundedRectangle(cornerRadius: 7)
     return Button {
       select(binding.id)
     } label: {
-      HStack(spacing: 4) {
-        VStack(alignment: .leading, spacing: 2) {
-          Text(name).font(.caption).foregroundStyle(.secondary)
-          Text(binding.label).font(.callout)
-        }
-        .lineLimit(1)
-        Spacer(minLength: 0)
-        Image(systemName: "chevron.right")
-          .font(.caption2)
-          .foregroundStyle(.secondary)
-          .accessibilityHidden(true)
+      VStack(alignment: .leading, spacing: 2) {
+        Text(name).font(.caption).foregroundStyle(isSelected ? .primary : .secondary)
+        Text(binding.label).font(.callout)
       }
+      .lineLimit(1)
       .padding(.horizontal, 7)
-      .frame(width: width, height: 42)
-      .background(.background, in: RoundedRectangle(cornerRadius: 7))
-      .overlay { RoundedRectangle(cornerRadius: 7).strokeBorder(.quaternary) }
+      .frame(width: width, height: 42, alignment: .leading)
+      .background(isSelected ? Color.accentColor.opacity(0.14) : .clear, in: shape)
+      .background(.background, in: shape)
+      .overlay {
+        if isSelected {
+          shape.strokeBorder(Color.accentColor, lineWidth: 1.5)
+        } else {
+          shape.strokeBorder(.quaternary)
+        }
+      }
       .contentShape(Rectangle())
     }
     .buttonStyle(.plain)
     .accessibilityLabel(name)
     .accessibilityValue(binding.label)
+    .accessibilityAddTraits(isSelected ? .isSelected : [])
     .help(l10n.tr(.init("bindings.diagram.selectHelp", defaultValue: "Select “\(name)”")))
   }
 }

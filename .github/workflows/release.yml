@@ -47,7 +47,8 @@ jobs:
           version="${RELEASE_TAG#v}"
           printf 'tag=%s\nversion=%s\npackage=Sminthos-%s-arm64.dmg\n' \
             "$RELEASE_TAG" "$version" "$version" >> "$GITHUB_OUTPUT"
-      - uses: actions/checkout@v4
+      - name: Checkout tagged commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: refs/tags/${{ steps.tag.outputs.tag }}
           fetch-depth: 0
@@ -83,7 +84,8 @@ jobs:
       RELEASE_VERSION: ${{ needs.version.outputs.version }}
       RELEASE_PACKAGE: ${{ needs.version.outputs.package }}
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout tagged commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ needs.version.outputs.commit }}
           persist-credentials: false
@@ -145,7 +147,8 @@ jobs:
           with_update_key "$sparkle_tools/sign_update" --ed-key-file - --verify "$RELEASE_PACKAGE" "$signature"
           with_update_key "$sparkle_tools/sign_update" --ed-key-file - --verify appcast.xml
           shasum -a 256 "$RELEASE_PACKAGE" appcast.xml > SHA256SUMS.txt
-      - uses: actions/upload-artifact@v4
+      - name: Upload macOS release artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: macos-release
           path: |
@@ -165,7 +168,8 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@v4
+      - name: Download macOS release artifact
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: macos-release
       - name: Verify and publish release assets
